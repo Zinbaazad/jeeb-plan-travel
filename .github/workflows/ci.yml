@@ -11,6 +11,7 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: 1
+  NPM_VERSION: 11.21.3
 
 jobs:
   quality:
@@ -22,13 +23,24 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Pin npm
+        run: |
+          npm install --global "npm@$NPM_VERSION"
+          test "$(npm --version)" = "$NPM_VERSION"
       - run: npm ci
+      - name: Record Linux toolchain and resolved dependencies
+        run: |
+          test "$(node --version)" = "v$(tr -d '[:space:]' < .nvmrc)"
+          node -p '`Node ${process.version} ABI ${process.versions.modules} ${process.platform}/${process.arch}`'
+          npm --version
+          npm ls --depth=0
       - run: npx prisma generate
       - run: npm run lint:all
       - run: npm run test:coverage
-      - run: npm run build
+      - name: Build without a reachable database
+        run: npm run build
         env:
-          DATABASE_URL: postgresql://build:build@localhost:5432/build
+          DATABASE_URL: postgresql://build:build@127.0.0.1:1/build
 
   e2e:
     name: End-to-end
@@ -57,8 +69,19 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Pin npm
+        run: |
+          npm install --global "npm@$NPM_VERSION"
+          test "$(npm --version)" = "$NPM_VERSION"
       - run: npm ci
       - run: npx prisma generate
+      - name: Verify the PostgreSQL 17 service
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          version="$(docker exec "$POSTGRES_CONTAINER" psql -XAt -U postgres -d app -c 'SHOW server_version')"
+          printf 'PostgreSQL %s\n' "$version"
+          [[ "$version" == 17.* ]]
       - run: npx playwright install --with-deps chromium
       - run: npm run db:deploy
       - run: npm run db:seed
@@ -77,10 +100,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      - name: Resolve and record the Debian slim base
+        id: baseline
+        run: |
+          image="node:$(tr -d '[:space:]' < .nvmrc)-slim"
+          docker pull "$image"
+          ref="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
+          printf 'node_image=%s\n' "$ref" >> "$GITHUB_OUTPUT"
+          docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .RepoDigests 0}}' "$image"
       - name: Build image
         uses: docker/build-push-action@v6
         with:
           context: .
+          build-args: |
+            NODE_IMAGE=${{ steps.baseline.outputs.node_image }}
+            NPM_VERSION=${{ env.NPM_VERSION }}
           push: false
           load: true
           tags: app:ci

@@ -11,3 +11,4 @@ them. One file per decision, a paragraph or two each. Add a new one when you cha
 | [004](004-local-ui-kit.md)           | Locally owned shadcn components behind one barrel                |
 | [005](005-lint-enforced-layering.md) | Architecture rules are ESLint rules, not prose                   |
 | [008](008-project-bootstrap.md)      | Jeeb Plan bootstrap, adoption and remaining Foundation work      |
+| [009](009-phase-0-kickoff.md)        | Confirmed kickoff decisions and verification environment         |

@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1.7
 
+ARG NODE_IMAGE=node:24.23.0-slim
+
 # ─── Base ─────────────────────────────────────────────────────────────────
-FROM node:24.23.0-slim AS base
+FROM ${NODE_IMAGE} AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     npm_config_fetch_retries=5 \
@@ -20,17 +22,22 @@ RUN apt-get -o Acquire::Check-Valid-Until=false update -y \
 
 # ─── Builder ──────────────────────────────────────────────────────────────
 FROM base AS builder
+ARG NPM_VERSION=11.21.3
 
 COPY package.json package-lock.json .npmrc ./
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --prefer-offline --no-audit --no-fund
+    npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund \
+    && test "$(npm --version)" = "${NPM_VERSION}" \
+    && node -p '`Node ${process.version} ABI ${process.versions.modules} ${process.platform}/${process.arch}`' \
+    && npm --version \
+    && npm ci --prefer-offline --no-audit --no-fund
 
 COPY . .
 RUN npx prisma generate
 
 # `next build` evaluates src/lib/env.ts; a syntactically valid placeholder is enough.
-ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
-RUN npm run build
+ENV DATABASE_URL="postgresql://build:build@127.0.0.1:1/build"
+RUN --network=none npm run build
 
 # Prisma CLI for `migrate deploy` at container start, installed on its own so
 # npm resolves its full dependency closure (the standalone output only traces
