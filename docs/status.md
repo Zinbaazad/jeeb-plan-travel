@@ -1,20 +1,22 @@
 # Jeeb Plan implementation status
 
-## Phase 0 · T-001 Linux baseline
+## Phase 0 · T-002 atomic queue transactions
 
-**CI verification passed.** R-01 evidence is recorded for T-001. Verified plan tasks **1 of 65**. The PR is open for owner review. The baseline `0001_init` covers the legacy `User` and `Session` tables. [Plan](implementation-plan.md#t-001--record-and-reproduce-the-linux-baseline) · [Kickoff decision](decisions/009-phase-0-kickoff.md)
+**In progress.** The owner accepted T-001 and the merge commit `eb86cb4` passed CI on `main`. Accepted plan tasks **1 of 65**. [T-001 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/1) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47369100271)
 
-### T-001 plan
+### T-002 plan
 
-1. Prepare the CI and Docker build changes against the checked-in lockfile, `.nvmrc`, and baseline migration.
-2. Verify Node 24.23.0 and npm 11.21.3, and log the exact resolved packages and Linux Node ABI.
-3. Generate Prisma and verify the production build against an unreachable placeholder database with provider configuration absent.
-4. Record the Debian slim base digest and PostgreSQL 17 service version. Exercise the baseline migration and browser smoke in CI.
-5. Run format, lint, typecheck, unit, and build checks. Attach Linux build and PostgreSQL results to R-01 and the T-001 PR.
-6. Resolve bootstrap access and review K-01 for platform, binary, and lockfile mismatches before accepting T-001.
+1. Review the fixed pg-boss release, its schema and supported PostgreSQL, Node and transaction adapter versions.
+2. Pin pg-boss and the direct PostgreSQL driver. The documented Prisma adapter requires Prisma 7, so use the D-03 fallback with the existing Prisma 6 baseline.
+3. Add a real PostgreSQL 17 integration suite under `tests/integration` for commit, rollback and a duplicate-key race on two connections.
+4. Implement the queue send boundary under `src/services/queue` and pass the caller's checked-out transaction client.
+5. Run the integration suite in an isolated database and in CI alongside the existing Linux quality, browser and image jobs.
+6. Record the queue schema, connection budget and evidence for R-02, R-05, AC-21 and K-02 before advancing.
 
-### Evidence and blockers
+### Completed evidence and blockers
 
+- T-002 `npm run test:integration` passed all three I-QUEUE cases on an isolated PostgreSQL 17.12 instance using the clean dependency lock. The test checks pg-boss schema 48 and verifies that the competing requests use different PostgreSQL connections. This proves the database prerequisite for AC-21. The product API and browser cases are tracked in T-207 and T-213. [Queue transaction decision](decisions/010-queue-transaction-boundary.md)
+- T-002 Windows `npm run lint:all` and all 142 unit tests passed. Prisma generation and the production build passed in the isolated checkout with an unreachable database. Linux CI is the next verification gate.
 - The existing app and PostgreSQL are listening on `127.0.0.1`. On port 3000, `/` and `/login` returned `200`, `/admin/users` redirected to `/login`, and `/api/health` returned `200` with `checks.database: ok`. The home HTML has the product title and Persian RTL attributes.
 - Windows `npm run lint:all` passed. `npm run test:coverage` passed 142 tests across 13 files.
 - On `ubuntu-latest`, `npm ci`, Prisma generation, lint, RTL, type and format checks, 142 unit tests, and the production build with an unreachable database passed. The log records Node 24.23.0, ABI 137 on Linux x64, npm 11.21.3, and the exact installed dependencies. [Linux quality job](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47365785536/job/145155070053)
@@ -26,6 +28,6 @@
 
 ### Next three tasks
 
-1. T-002 · Prove atomic queue transactions on PostgreSQL 17 after T-001 acceptance.
-2. T-003 · Record hosting and provider prerequisites and controlled fixture inputs after T-001 acceptance.
-3. T-004 · Enforce role-specific runtime configuration and server boundaries after T-001 acceptance.
+1. T-003 · Record hosting and provider prerequisites and controlled fixture inputs.
+2. T-004 · Enforce role-specific runtime configuration and server boundaries.
+3. T-005 · Wire the shared HTTP boundary once T-004 is accepted.
