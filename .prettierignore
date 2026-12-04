@@ -1,0 +1,15 @@
+# Generated / vendored
+node_modules
+.next
+out
+build
+coverage
+playwright-report
+test-results
+package-lock.json
+next-env.d.ts
+prisma/migrations
+.vscode
+
+# Project specifications retain their source Markdown formatting.
+docs/specs

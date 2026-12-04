@@ -1,0 +1,64 @@
+# جیب پلن
+
+جیب پلن وب‌اپ فارسی برای کشف تفریح و برنامه‌ریزی گردش و سفر کوتاه بر اساس زمان، همراهان و بودجه است. اولین عرضه روی جاذبه‌های ثابت تهران تمرکز دارد.
+
+## راه‌اندازی محلی
+
+پیش‌نیازها Node.js مطابق `.nvmrc`، npm و Docker Compose یا PostgreSQL 17 هستند. در PowerShell و از ریشه پروژه اجرا کنید.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm.cmd ci
+npm.cmd run db:generate
+npm.cmd run db:up
+npm.cmd run db:deploy
+```
+
+برای PostgreSQL محلی، مقدار `DATABASE_URL` در `.env` را تنظیم کنید و از سرویس موجود استفاده کنید. برای ساخت حساب مدیر محلی، `SEED_ADMIN_PASSWORD` را در `.env` وارد کنید و سپس دو دستور زیر را اجرا کنید. اجرای دوباره seed رمز حساب موجود را عوض نمی‌کند.
+
+```powershell
+npm.cmd run db:seed
+npm.cmd run dev -- --hostname 127.0.0.1
+```
+
+صفحه آغاز در [localhost:3000](http://localhost:3000) و مدیریت کاربران در [مسیر مدیریت](http://localhost:3000/admin/users) است. [آمادگی دیتابیس](http://localhost:3000/api/health) اتصال PostgreSQL را بررسی می‌کند.
+
+### اجرای دوباره نصب پرتابل ویندوز
+
+در محیطی که با نسخه پرتابل آماده شده، این دستورات PostgreSQL موجود را در صورت نیاز شروع می‌کنند و وب‌اپ را اجرا می‌کنند.
+
+```powershell
+$devtools = Join-Path ([System.IO.Path]::GetTempPath()) 'jeeb-plan-devtools'
+$nodeBin = Join-Path $devtools 'node-v24.23.0-win-x64'
+$env:Path = "$nodeBin;$env:Path"
+$pgCtl = Join-Path $devtools 'postgres17/package/native/bin/pg_ctl.exe'
+$pgData = Join-Path $devtools 'jeeb-plan-postgres-local'
+$pgLog = Join-Path $devtools 'jeeb-plan-postgres-local.log'
+& $pgCtl status -D $pgData
+if ($LASTEXITCODE -ne 0) {
+    & $pgCtl start -D $pgData -l $pgLog -o '-h 127.0.0.1 -p 5432' -w
+    if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL startup failed.' }
+}
+npm.cmd run dev -- --hostname 127.0.0.1
+```
+
+## بررسی تغییرات
+
+```powershell
+npm.cmd run lint:all
+npm.cmd run test
+npm.cmd run build
+npx.cmd playwright install chromium
+npm.cmd run test:e2e
+```
+
+برای تست مرورگر از دیتابیس محلی جداگانه با migration و حساب مدیر seedشده استفاده کنید. تست مدیریت کاربران در این دیتابیس حساب آزمایشی می‌سازد. Playwright مشخصات حساب مدیر را از `.env` می‌خواند. در اجرای محلی، اگر وب‌اپِ متصل به دیتابیس تست روی `BASE_URL` آماده باشد، Playwright همان سرور را استفاده می‌کند. برای اجرای هم‌زمان دو سرور `next dev`، از checkout جداگانه و پورت متفاوت استفاده کنید. برای اجرای تست با Edge نصب‌شده می‌توانید `PLAYWRIGHT_CHROMIUM_CHANNEL=msedge` را تنظیم کنید.
+
+## مستندات توسعه
+
+- [برنامهٔ پیاده‌سازی، ترتیب کارها و شروط عرضه](docs/implementation-plan.md)
+- [نمایه محصول و وضعیت پایه](docs/PRD.md)
+- [مشخصات محصول و معیارهای پذیرش](docs/specs/product-spec.md)
+- [مشخصات فنی و قرارداد استقرار](docs/specs/tech-spec.md)
+- [محدوده طراحی MVP و توکن‌های مصوب](docs/specs/design-scope.md)
+- [تصمیم‌های معماری و کامیت مبنا](docs/decisions/README.md) و [راهنمای توسعه](AGENTS.md)
