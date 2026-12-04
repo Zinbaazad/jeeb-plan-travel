@@ -4,7 +4,7 @@
 
 ## راه‌اندازی محلی
 
-پیش‌نیازها Node.js مطابق `.nvmrc`، npm و Docker Compose یا PostgreSQL 17 هستند. در PowerShell و از ریشه پروژه اجرا کنید.
+پیش‌نیازها Node.js 24.23.0 مطابق `.nvmrc`، npm 11.21.3 و Docker Compose یا PostgreSQL 17 هستند. در PowerShell و از ریشه پروژه اجرا کنید.
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
@@ -53,6 +53,10 @@ npm.cmd run test:e2e
 ```
 
 برای تست مرورگر از دیتابیس محلی جداگانه با migration و حساب مدیر seedشده استفاده کنید. تست مدیریت کاربران در این دیتابیس حساب آزمایشی می‌سازد. Playwright مشخصات حساب مدیر را از `.env` می‌خواند. در اجرای محلی، اگر وب‌اپِ متصل به دیتابیس تست روی `BASE_URL` آماده باشد، Playwright همان سرور را استفاده می‌کند. برای اجرای هم‌زمان دو سرور `next dev`، از checkout جداگانه و پورت متفاوت استفاده کنید. برای اجرای تست با Edge نصب‌شده می‌توانید `PLAYWRIGHT_CHROMIUM_CHANNEL=msedge` را تنظیم کنید.
+
+### بررسی مبنای Linux در CI
+
+گردش‌کار CI روی `ubuntu-latest` نصب تمیز از lockfile، تولید Prisma، بررسی کیفیت و build با آدرس پایگاه دادهٔ دسترس‌ناپذیر را اجرا می‌کند. گزارش آن نسخهٔ Node و npm، ABI و وابستگی‌های نصب‌شده را ثبت می‌کند. تست مرورگر روی سرویس PostgreSQL 17 با اجرای migration پایه انجام می‌شود. کار Docker نیز digest ایمیج پایهٔ Debian slim را ثبت می‌کند و مرحلهٔ build وب را در شبکهٔ ایزوله اجرا می‌کند. [شواهد و وضعیت بررسی](docs/runbooks/staging-evidence.md)
 
 ## مستندات توسعه
 
