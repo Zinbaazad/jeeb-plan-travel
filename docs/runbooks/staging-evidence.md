@@ -19,9 +19,13 @@ The product owner is the requester. The remaining roles come from the implementa
 
 ## Evidence log
 
-| Date       | Gate or task    | Environment | Evidence                                                                                       |
-| ---------- | --------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| 2026-12-04 | Phase 0 kickoff | Workspace   | Toolchain inventory verified portable Windows Node 24.23.0, npm 11.21.3, and PostgreSQL 17.12. |
-| 2026-12-04 | T-001           | GitHub      | The named public repository was reachable. It has no branch references, so CI has yet to run.  |
+| Date       | Gate or task    | Environment | Evidence                                                                                               |
+| ---------- | --------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| 2026-12-04 | Phase 0 kickoff | Workspace   | Toolchain inventory verified portable Windows Node 24.23.0, npm 11.21.3, and PostgreSQL 17.12.         |
+| 2026-12-04 | T-001           | GitHub CI   | The reviewed baseline was imported into `main`. The T-001 PR build, PostgreSQL and Docker jobs passed. |
 
-On 2026-12-04, the localhost preview returned `200` for `/` and `/login` and reported a healthy PostgreSQL connection at `/api/health`. This is Windows smoke evidence for the existing application. Linux CI, fixture results and live staging probes remain pending.
+On 2026-12-04, the localhost preview returned `200` for `/` and `/login` and reported a healthy PostgreSQL connection at `/api/health`. This is Windows smoke evidence for the existing application.
+
+T-001 GitHub Actions run `47365785536` passed for commit `13f672f`. The Ubuntu job recorded Node 24.23.0, npm 11.21.3, Linux x64 ABI 137, and a production build with an unreachable database. PostgreSQL 17.12 applied the initial migration and all 19 Playwright tests passed. The Docker smoke returned a healthy database check. The Linux/amd64 base reference was `node@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f`. [T-001 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/1) · [CI evidence](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47365785536)
+
+This verifies the Linux baseline for R-01 and K-01 in CI. Fixture results and Darkube staging evidence remain pending under the live gates above.
