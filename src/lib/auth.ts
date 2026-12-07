@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { env } from '@/lib/env';
+import { getLegacyEnv } from '@/lib/env';
 import { SESSION_COOKIE } from '@/lib/session-cookie';
 import { findUserBySessionToken } from '@/services/auth.service';
 import type { AuthUser } from '@/types/auth';
@@ -24,7 +24,7 @@ const MOCK_USER: AuthUser = {
 
 /** Current user for this request, or null. Deduplicated per request via React cache(). */
 export const getSession = cache(async (): Promise<AuthUser | null> => {
-  if (env.SKIP_AUTH) return MOCK_USER;
+  if (getLegacyEnv().SKIP_AUTH) return MOCK_USER;
 
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;

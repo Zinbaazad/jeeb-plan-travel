@@ -6,14 +6,11 @@ vi.mock('server-only', () => ({}));
 
 // Validated env — deterministic values so tests never read a real .env.
 vi.mock('@/lib/env', () => ({
-  env: {
-    NODE_ENV: 'test',
-    DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
+  getLegacyEnv: () => ({
     SESSION_MAX_AGE_DAYS: 7,
     SKIP_AUTH: false,
-    LOG_LEVEL: 'silent',
     PRISMA_LOG_QUERIES: false,
-  },
+  }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -52,7 +49,7 @@ vi.mock('next/cache', () => ({
 vi.mock('@/lib/prisma', async () => {
   const { mockDeep } = await import('vitest-mock-extended');
   const prismaMock = mockDeep<PrismaClient>();
-  return { default: prismaMock, prisma: prismaMock, ensureConnected: vi.fn() };
+  return { getPrisma: () => prismaMock };
 });
 
 // Silence the logger.

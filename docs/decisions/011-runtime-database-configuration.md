@@ -1,0 +1,5 @@
+# 011 · Runtime database configuration
+
+T-004 validates the environment when the Next.js Node server starts. A configuration error logs only variable names and stops the server process. Web and worker processes each receive `DATABASE_URL` with the credential for that process. The one-shot migrator uses `MIGRATION_DATABASE_URL`. The web imports a lazy Prisma factory so the production build can run without runtime configuration or a database. The native Prisma constructor is also callable from plain Node.
+
+Set `DATABASE_CA_PEM` to the absolute path of a CA bundle mounted at runtime when the database uses a private CA. Prisma 6's PostgreSQL connector takes a certificate file path. Staging and production require TLS and certificate verification. Treat `DB_POOL_MAX` as a budget per Prisma pool, with a default of five. Count every pool and replica when provisioning the database. Darkube trust, permissions and capacity still require Q-01 evidence. [Prisma 6 PostgreSQL TLS options](https://www.prisma.io/docs/orm/v6/overview/databases/postgresql#configuring-an-ssl-connection)
