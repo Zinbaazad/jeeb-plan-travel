@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { logger } from '@/lib/logger';
+import { checkDatabase } from '@/services/ops/database-health';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,17 +8,8 @@ export const dynamic = 'force-dynamic';
  * so orchestrators get a real 200/503 instead of a redirect.
  */
 export async function GET() {
-  const checks: Record<string, 'ok' | 'error'> = {};
-
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    checks.database = 'ok';
-  } catch (err) {
-    logger.error({ err }, 'Health check: database connectivity failed');
-    checks.database = 'error';
-  }
-
-  const healthy = Object.values(checks).every((value) => value === 'ok');
+  const checks = { database: await checkDatabase() };
+  const healthy = checks.database === 'ok';
   return NextResponse.json(
     { status: healthy ? 'healthy' : 'degraded', checks, timestamp: new Date().toISOString() },
     { status: healthy ? 200 : 503, headers: { 'Cache-Control': 'no-store' } },
