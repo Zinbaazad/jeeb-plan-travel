@@ -1,22 +1,27 @@
 # Jeeb Plan implementation status
 
-## Phase 0 · T-002 atomic queue transactions
+## Phase 0 · T-003 hosting and provider prerequisites
 
-**In progress.** The owner accepted T-001 and the merge commit `eb86cb4` passed CI on `main`. Accepted plan tasks **1 of 65**. [T-001 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/1) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47369100271)
+**In progress.** The owner accepted T-001 and T-002. The T-002 merge commit is `46a9af0`. Accepted plan tasks **2 of 65**. [T-002 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/2) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47375828259)
 
-### T-002 plan
+### T-003 plan
 
-1. Review the fixed pg-boss release, its schema and supported PostgreSQL, Node and transaction adapter versions.
-2. Pin pg-boss and the direct PostgreSQL driver. The documented Prisma adapter requires Prisma 7, so use the D-03 fallback with the existing Prisma 6 baseline.
-3. Add a real PostgreSQL 17 integration suite under `tests/integration` for commit, rollback and a duplicate-key race on two connections.
-4. Implement the queue send boundary under `src/services/queue` and pass the caller's checked-out transaction client.
-5. Run the integration suite in an isolated database and in CI alongside the existing Linux quality, browser and image jobs.
-6. Record the queue schema, connection budget and evidence for R-02, R-05, AC-21 and K-02 before advancing.
+1. Verify main after the T-002 merge and record the localhost health result.
+2. Read the approved hosting requirements and the public platform reference for image and registry setup.
+3. Record an accountable role and a specific blocker for each Q-01 through Q-05 live prerequisite.
+4. Specify controlled development and test inputs for each prerequisite and connect them to their implementation tasks.
+5. Record the evidence to collect from the approved staging zone under K-03, K-04 and K-05.
+6. Validate formatting and links, then run the ordinary quality gates for the evidence PR.
 
 ### Completed evidence and blockers
 
 - T-002 `npm run test:integration` passed all three I-QUEUE cases on an isolated PostgreSQL 17.12 instance using the clean dependency lock. The test checks pg-boss schema 48 and verifies that the competing requests use different PostgreSQL connections. This proves the database prerequisite for AC-21. The product API and browser cases are tracked in T-207 and T-213. [Queue transaction decision](decisions/010-queue-transaction-boundary.md)
-- T-002 Windows `npm run lint:all` and all 142 unit tests passed. Prisma generation and the production build passed in the isolated checkout with an unreachable database. Linux CI is the next verification gate.
+- T-002 Windows `npm run lint:all` and all 142 unit tests passed. Prisma generation and the production build passed in the isolated checkout with an unreachable database.
+- T-002 Linux CI passed the quality, end-to-end and Docker jobs. A fresh PostgreSQL 17.12 service passed all three I-QUEUE cases. The legacy baseline migration and 19 Playwright tests passed. [T-002 PR CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47373741205)
+- The T-002 merge commit passed the quality, end-to-end and Docker jobs on `main`, including the PostgreSQL queue proof. The localhost baseline readiness endpoint returned `200` with a healthy database check. [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47375828259)
+- T-003 records the accountable roles, specific live blockers and controlled fixture inputs for Q-01 through Q-05. The approved staging zone and live provider evidence remain pending. [Prerequisite review](runbooks/staging-evidence.md#t-003-prerequisite-review)
+- T-003 local Markdown links and all five prerequisite entries were checked. `npm run lint:all`, 142 unit tests and the production build with an unreachable database passed.
+- The runtime dependency audit reports the same nine advisories on verified `main` and T-002, including one critical Next.js advisory. Track the baseline remediation under R-60 and T-401 before public release.
 - The existing app and PostgreSQL are listening on `127.0.0.1`. On port 3000, `/` and `/login` returned `200`, `/admin/users` redirected to `/login`, and `/api/health` returned `200` with `checks.database: ok`. The home HTML has the product title and Persian RTL attributes.
 - Windows `npm run lint:all` passed. `npm run test:coverage` passed 142 tests across 13 files.
 - On `ubuntu-latest`, `npm ci`, Prisma generation, lint, RTL, type and format checks, 142 unit tests, and the production build with an unreachable database passed. The log records Node 24.23.0, ABI 137 on Linux x64, npm 11.21.3, and the exact installed dependencies. [Linux quality job](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47365785536/job/145155070053)
@@ -28,6 +33,6 @@
 
 ### Next three tasks
 
-1. T-003 · Record hosting and provider prerequisites and controlled fixture inputs.
-2. T-004 · Enforce role-specific runtime configuration and server boundaries.
-3. T-005 · Wire the shared HTTP boundary once T-004 is accepted.
+1. T-004 · Enforce role-specific runtime configuration and server boundaries.
+2. T-005 · Wire the shared HTTP boundary once T-004 is accepted.
+3. T-006 · Create the guest identity and ownership seam after T-004 and T-005.
