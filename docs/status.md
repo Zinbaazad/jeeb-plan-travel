@@ -2,7 +2,7 @@
 
 ## Phase 0 · T-004 runtime configuration and server boundaries
 
-**Verified locally.** T-001 and T-002 are accepted. T-003 awaits owner review. T-004 traces R-01, R-03, R-19 and R-43. Linux CI is pending.
+**Owner accepted.** T-001 through T-003 are merged. The owner accepted T-004 and all three CI jobs passed on `e08a69c`. Refreshing the branch against the T-003 merge. T-004 traces R-01, R-03, R-19 and R-43. [T-004 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/4) · [T-004 CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47897928674)
 
 1. Define and test separate web, worker and migration configuration in `src/runtime/`.
 2. Verify PostgreSQL URL, pool and TLS settings through the native Prisma constructor.
@@ -16,18 +16,18 @@
 - `npm run lint:all` passed. `npm run test:coverage` passed 197 tests, including 26 runtime configuration, 5 Prisma and 24 architecture cases.
 - `npm run build` passed in a checkout without `.env` or database credentials. The standalone process exited with status 1 when `DATABASE_URL` was missing or malformed, and reported the variable name without its value.
 - PostgreSQL 17.12 applied the initial migration in an isolated database. `npm run test:integration` passed all three queue cases. The standalone `/api/health` returned `200` with the fixture database and `503` during database unavailability. The 19 baseline Playwright cases passed.
-- The three independent CI jobs run on the same commit in parallel. Each job must pass before review for merge.
+- The three independent CI jobs started within one second and finished successfully after 4 minutes 20 seconds. Each job must pass before merge.
 - The native Prisma constructor is callable from plain Node. Worker and migrator packaging and database privileges are tracked in T-009. Darkube CA and TLS verification remains pending under Q-01. [Runtime configuration decision](decisions/011-runtime-database-configuration.md)
 
 ### Next three tasks
 
-1. T-005 · Build the shared HTTP boundary after T-004 local acceptance.
-2. T-009 · Build worker and migrator packaging in parallel with T-005 using T-002 and T-004.
+1. T-005 · Shared HTTP boundary and browser checks are in progress.
+2. T-009 · Worker and migrator packaging is in progress in parallel.
 3. T-006 · Build guest identity after T-005 local acceptance.
 
 ## Phase 0 · T-003 hosting and provider prerequisites
 
-**Ready for review.** T-003 passed local and Linux CI verification. The owner accepted T-001 and T-002. The T-002 merge commit is `46a9af0`. Accepted plan tasks **2 of 65**. [T-003 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/3) · [T-002 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/2)
+**Merged.** The owner accepted T-003 and merge commit `4b20293` is on `main`. The local and Linux PR checks passed. The post-merge CI run is in progress. [T-003 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/3) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47899418380)
 
 ### T-003 plan
 
