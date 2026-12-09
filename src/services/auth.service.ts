@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { env } from '@/lib/env';
+import { getLegacyEnv } from '@/lib/env';
 import { ServiceError } from '@/lib/errors';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import { t } from '@/lib/t';
 import type { AuthUser } from '@/types/auth';
 
@@ -98,6 +98,7 @@ export async function authenticate(
 ): Promise<AuthenticateResult | null> {
   assertLoginAllowed(username);
 
+  const prisma = getPrisma();
   const user = await prisma.user.findUnique({ where: { username } });
   const passwordHash = user?.passwordHash ?? (await dummyHash);
   const valid = await bcrypt.compare(password, passwordHash);
@@ -109,7 +110,7 @@ export async function authenticate(
 
   const token = randomBytes(32).toString('hex');
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + env.SESSION_MAX_AGE_DAYS * DAY_MS);
+  const expiresAt = new Date(now.getTime() + getLegacyEnv().SESSION_MAX_AGE_DAYS * DAY_MS);
 
   await prisma.$transaction([
     prisma.session.deleteMany({ where: { userId: user.id, expiresAt: { lt: now } } }),
@@ -125,7 +126,7 @@ export async function authenticate(
 
 /** Resolve a raw cookie token to its user, or null if missing, expired or deactivated. */
 export async function findUserBySessionToken(rawToken: string): Promise<AuthUser | null> {
-  const session = await prisma.session.findUnique({
+  const session = await getPrisma().session.findUnique({
     where: { tokenHash: hashSessionToken(rawToken) },
     include: { user: { select: AUTH_USER_SELECT } },
   });
@@ -134,10 +135,10 @@ export async function findUserBySessionToken(rawToken: string): Promise<AuthUser
 }
 
 export async function revokeSession(rawToken: string): Promise<void> {
-  await prisma.session.deleteMany({ where: { tokenHash: hashSessionToken(rawToken) } });
+  await getPrisma().session.deleteMany({ where: { tokenHash: hashSessionToken(rawToken) } });
 }
 
 /** Log a user out everywhere (deactivation, password reset). */
 export async function revokeAllSessions(userId: string): Promise<void> {
-  await prisma.session.deleteMany({ where: { userId } });
+  await getPrisma().session.deleteMany({ where: { userId } });
 }

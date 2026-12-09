@@ -35,8 +35,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY . .
 RUN npx prisma generate
 
-# `next build` evaluates src/lib/env.ts; a syntactically valid placeholder is enough.
-ENV DATABASE_URL="postgresql://build:build@127.0.0.1:1/build"
+# Runtime configuration is validated on web startup.
 RUN --network=none npm run build
 
 # Prisma CLI for `migrate deploy` at container start, installed on its own so

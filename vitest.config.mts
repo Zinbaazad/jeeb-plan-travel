@@ -9,7 +9,7 @@ export default defineConfig({
     setupFiles: ['src/__tests__/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/services/**', 'src/lib/**', 'src/actions/**'],
+      include: ['src/services/**', 'src/lib/**', 'src/actions/**', 'src/runtime/**'],
       exclude: [
         'src/**/*.d.ts',
         'src/__tests__/**',
