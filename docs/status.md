@@ -27,7 +27,7 @@
 
 ## Phase 0 · T-003 hosting and provider prerequisites
 
-**Merged.** The owner accepted T-003 and merge commit `4b20293` is on `main`. The local and Linux PR checks passed. The post-merge CI run is in progress. [T-003 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/3) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47899418380)
+**Merged.** The owner accepted T-003 and merge commit `4b20293` is on `main`. The local and Linux PR checks passed, and all three CI jobs passed on `main`. [T-003 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/3) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47899418380)
 
 ### T-003 plan
 
