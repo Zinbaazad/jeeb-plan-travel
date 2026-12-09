@@ -1,0 +1,5 @@
+# 012 · Worker shutdown and release migration lock
+
+T-009 compiles `dist/worker.js` and `dist/migrate.js` from the same commit using the locked esbuild version. The worker starts against the installed pg-boss schema with migration and schema creation disabled. On termination it gives active work up to 10 seconds to drain, then allows up to 5 more seconds for connection cleanup. Rehearse the container shutdown budget and drain behavior on Darkube under Q-01.
+
+The one-shot migrator holds a PostgreSQL session advisory lock over the application migration, queue migrations, and initial queue definitions. Prisma uses the configured migration identity in a child process. Queue DDL runs on the lock-owning connection. Loss of that connection cancels the Prisma child. The worker and migrator share the Node PostgreSQL pool policy, including bounded connections and verified TLS with a mounted private CA when required. [PostgreSQL advisory locks](https://www.postgresql.org/docs/17/explicit-locking.html#ADVISORY-LOCKS) · [Node-postgres TLS configuration](https://node-postgres.com/features/ssl)

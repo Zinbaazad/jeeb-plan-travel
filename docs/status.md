@@ -66,3 +66,12 @@ The three `main` jobs started together and finished successfully after 2 minutes
 - The initial baseline was imported from the workspace into `main` as `bbeed9a`. The T-001 code commit `13f672f` passed all three jobs. [T-001 PR #1](https://github.com/Zinbaazad/jeeb-plan-travel/pull/1) · [CI run](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47365785536)
 - Live gates and their owners are tracked in the [staging evidence register](runbooks/staging-evidence.md).
 - The existing [AC matrix](implementation-plan.md#product-acceptance) maps all 36 criteria. T-001 traces R-01 and has no product AC result.
+
+## Phase 0 · T-009 worker and migrator packaging
+
+**Verified locally.** T-009 traces R-02, R-05, R-43 and R-44. Linux CI is pending.
+
+- `npm run lint:all` passed. `npm run test:coverage` passed 203 tests. The no-secrets web build and both Node bundles built, and `node --check` passed for both entries.
+- PostgreSQL 17.12 integration passed eight cases, including clean and baseline migration, concurrent release locking, role restrictions, redacted failure and retry, and real job drain. The Windows run leaves the POSIX `SIGTERM` case for Linux CI.
+- Fixture provisioning timed out during a concurrent web build. The complete integration suite passed in 25.73 seconds after the build finished.
+- T-010 owns the image targets and one-shot Compose migration workflow. Q-01 owns live migration-role and platform proof. [Worker and migration decision](decisions/012-worker-and-release-migration.md)

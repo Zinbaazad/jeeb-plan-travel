@@ -14,3 +14,4 @@ them. One file per decision, a paragraph or two each. Add a new one when you cha
 | [009](009-phase-0-kickoff.md)                | Confirmed kickoff decisions and verification environment         |
 | [010](010-queue-transaction-boundary.md)     | Atomic request and job writes through one PostgreSQL connection  |
 | [011](011-runtime-database-configuration.md) | Role-specific database configuration and mounted CA trust        |
+| [012](012-worker-and-release-migration.md)   | Worker shutdown and a lock for application and queue migrations  |
