@@ -37,6 +37,11 @@ jobs:
       - run: npx prisma generate
       - run: npm run lint:all
       - run: npm run test:coverage
+      - name: Build private Node worker and migrator
+        run: |
+          npm run build:worker
+          node --check dist/worker.js
+          node --check dist/migrate.js
       - name: Build without runtime credentials
         run: npm run build
       - name: Reject web startup without database credentials
@@ -90,7 +95,8 @@ jobs:
           version="$(docker exec "$POSTGRES_CONTAINER" psql -XAt -U postgres -d app -c 'SHOW server_version')"
           printf 'PostgreSQL %s\n' "$version"
           [[ "$version" == 17.* ]]
-      - name: Prove atomic queue transactions
+      - run: npm run build:worker
+      - name: Run PostgreSQL 17 integration tests
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/queue_test

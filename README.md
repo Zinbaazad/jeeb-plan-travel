@@ -54,11 +54,18 @@ npm.cmd run test:e2e
 
 برای تست مرورگر از دیتابیس محلی جداگانه با migration و حساب مدیر seedشده استفاده کنید. تست مدیریت کاربران در این دیتابیس حساب آزمایشی می‌سازد. Playwright مشخصات حساب مدیر را از `.env` می‌خواند. در اجرای محلی، اگر وب‌اپِ متصل به دیتابیس تست روی `BASE_URL` آماده باشد، Playwright همان سرور را استفاده می‌کند. برای اجرای هم‌زمان دو سرور `next dev`، از checkout جداگانه و پورت متفاوت استفاده کنید. برای اجرای تست با Edge نصب‌شده می‌توانید `PLAYWRIGHT_CHROMIUM_CHANNEL=msedge` را تنظیم کنید.
 
-برای آزمون تراکنش صف، `TEST_DATABASE_URL` را روی یک دیتابیس آزمایشی PostgreSQL 17 تنظیم کنید و `npm.cmd run test:integration` را اجرا کنید. در CI یک دیتابیس جدا به نام `queue_test` برای این آزمون ساخته می‌شود.
+برای آزمون یکپارچهٔ صف، مهاجرت و worker، `TEST_DATABASE_URL` را روی یک دیتابیس آزمایشی PostgreSQL 17 با امکان ساخت نقش و دیتابیس آزمایشی تنظیم کنید و فرمان‌های زیر را اجرا کنید. در CI دیتابیس جداگانهٔ `queue_test` ساخته می‌شود.
+
+```powershell
+npm.cmd run build:worker
+npm.cmd run test:integration
+```
+
+فرمان یک‌باراجرای `node dist/migrate.js` تنظیمات اتصال را از `MIGRATION_DATABASE_URL` می‌گیرد. پس از مهاجرت، worker با `node dist/worker.js` و `DATABASE_URL` مخصوص نقش worker اجرا می‌شود. در محیط اجرا مقادیر اتصال را از تنظیمات محرمانهٔ همان فرایند تزریق کنید. [تصمیم مهاجرت و توقف worker](docs/decisions/012-worker-and-release-migration.md)
 
 ### بررسی مبنای Linux در CI
 
-گردش‌کار CI روی `ubuntu-latest` نصب تمیز از lockfile، تولید Prisma، بررسی کیفیت و build با آدرس پایگاه دادهٔ دسترس‌ناپذیر را اجرا می‌کند. گزارش آن نسخهٔ Node و npm، ABI و وابستگی‌های نصب‌شده را ثبت می‌کند. تست مرورگر روی سرویس PostgreSQL 17 با اجرای migration پایه انجام می‌شود. کار Docker نیز digest ایمیج پایهٔ Debian slim را ثبت می‌کند و مرحلهٔ build وب را در شبکهٔ ایزوله اجرا می‌کند. [شواهد و وضعیت بررسی](docs/runbooks/staging-evidence.md)
+گردش‌کار CI روی `ubuntu-latest` نصب تمیز از lockfile، تولید Prisma، بررسی کیفیت و build وب و worker را بدون اعتبارنامهٔ زمان اجرا انجام می‌دهد. گزارش آن نسخهٔ Node و npm، ABI و وابستگی‌های نصب‌شده را ثبت می‌کند. تست مرورگر روی سرویس PostgreSQL 17 با اجرای migration پایه انجام می‌شود. کار Docker نیز digest ایمیج پایهٔ Debian slim را ثبت می‌کند و مرحلهٔ build وب را در شبکهٔ ایزوله اجرا می‌کند. [شواهد و وضعیت بررسی](docs/runbooks/staging-evidence.md)
 
 ## مستندات توسعه
 
