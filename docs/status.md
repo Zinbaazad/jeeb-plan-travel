@@ -1,8 +1,18 @@
 # Jeeb Plan implementation status
 
+## Phase 0 · T-005 shared HTTP boundary
+
+**Verified locally.** T-005 traces R-03, R-06, R-07, R-08 and the cookie-free entry portion of AC-01. Catalog browsing evidence follows in T-110. Linux CI is pending.
+
+- `npm run lint:all` and the production build without database credentials passed. `npm run test:coverage` passed 215 tests, including 18 HTTP boundary cases for Origin, status codes, error redaction, request IDs and private cache controls.
+- PostgreSQL 17.12 applied the initial migration in an isolated database. All 25 Playwright tests passed, including anonymous home access at 320px and 1280px in light and dark themes, no automatic geolocation request, and the health and legacy redirect contracts.
+- T-006 uses the shared boundary for guest ownership. T-013 owns product admin OIDC and moves the legacy Users entry out of the product build. T-009 is the parallel worker and migrator task.
+
 ## Phase 0 · T-004 runtime configuration and server boundaries
 
-**Owner accepted.** T-001 through T-003 are merged. The owner accepted T-004 and all three CI jobs passed on `e08a69c`. Refreshing the branch against the T-003 merge. T-004 traces R-01, R-03, R-19 and R-43. [T-004 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/4) · [T-004 CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47897928674)
+**Merged.** T-001 through T-004 are accepted. T-004 is on `main` at `f3c2992`. The refreshed PR passed all three CI jobs. Accepted plan tasks **4 of 65**. T-004 traces R-01, R-03, R-19 and R-43. [T-004 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/4) · [T-004 CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48265409384)
+
+The three `main` jobs started together and finished successfully after 2 minutes 13 seconds. [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48265960826)
 
 1. Define and test separate web, worker and migration configuration in `src/runtime/`.
 2. Verify PostgreSQL URL, pool and TLS settings through the native Prisma constructor.

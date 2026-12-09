@@ -9,8 +9,8 @@ import { SIDEBAR_COLLAPSED_COOKIE } from '@/lib/preferences';
 import { t } from '@/lib/t';
 
 /**
- * Authenticated area. Every route under (app) gets the shell and a verified
- * user. Pages still call requireAuth()/requireAdmin() before fetching data,
+ * Local Users reference shell. Product routes use their own entry guards.
+ * Pages still call requireAuth()/requireAdmin() before fetching data,
  * because Next.js renders layouts and pages in parallel; the call is cached
  * per request so it costs nothing.
  */
