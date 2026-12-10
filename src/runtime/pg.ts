@@ -1,8 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 import { RuntimeEnvError, type DatabaseEnv } from '@/runtime/env';
 
-export function createPostgresPool(config: DatabaseEnv): Pool {
+export function quotedApplicationSchema(databaseUrl: string): string {
+  const name = new URL(databaseUrl).searchParams.get('schema') || 'public';
+  return `"${name.replaceAll('"', '""')}"`;
+}
+
+export function createPostgresPool(
+  config: DatabaseEnv,
+  timeouts: Pick<PoolConfig, 'connectionTimeoutMillis' | 'statement_timeout'> = {},
+): Pool {
   const uri = new URL(config.databaseUrl);
   const tlsRequired =
     config.appEnv === 'staging' || config.appEnv === 'production' || Boolean(config.databaseCaPem);
@@ -26,6 +34,7 @@ export function createPostgresPool(config: DatabaseEnv): Pool {
   return new Pool({
     connectionString: uri.toString(),
     connectionTimeoutMillis: 5000,
+    ...timeouts,
     max: config.dbPoolMax,
     ssl: tlsRequired ? { rejectUnauthorized: true, ca } : undefined,
   });

@@ -44,7 +44,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run dev -- --hostname 127.0.0.1 --port ${PORT}`,
-    url: `${BASE_URL}/api/health`,
+    url: `${BASE_URL}/api/health/live`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
