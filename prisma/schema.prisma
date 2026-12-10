@@ -99,3 +99,63 @@ model WorkerHeartbeat {
 
   @@map("worker_heartbeat")
 }
+
+enum AdminRole {
+  DATA_ADMIN
+
+  @@map("admin_role")
+}
+
+enum AdminAuditKind {
+  city
+  category
+  source
+  item
+
+  @@map("admin_audit_kind")
+}
+
+model AdminUser {
+  id                    String          @id @default(uuid()) @db.Uuid
+  issuer                String          @db.VarChar(1024)
+  subject               String          @db.VarChar(255)
+  role                  AdminRole?
+  authorizationRevision Int             @default(0) @map("authorization_revision")
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions              AdminSession[]
+  auditEntries          AdminAuditLog[]
+
+  @@unique([issuer, subject])
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id                    String    @id @default(uuid()) @db.Uuid
+  adminUserId           String    @map("admin_user_id") @db.Uuid
+  tokenHash             String    @unique @map("token_hash") @db.VarChar(64)
+  authorizationRevision Int       @map("authorization_revision")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt             DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt             DateTime? @map("revoked_at") @db.Timestamptz(3)
+  adminUser             AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model AdminAuditLog {
+  id              String         @id @default(uuid()) @db.Uuid
+  adminUserId     String         @map("admin_user_id") @db.Uuid
+  targetKind      AdminAuditKind @map("target_kind")
+  targetId        String         @map("target_id") @db.VarChar(128)
+  previousEnabled Boolean        @map("previous_enabled")
+  enabled         Boolean
+  requestId       String         @map("request_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  adminUser       AdminUser      @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+
+  @@index([adminUserId, createdAt])
+  @@index([requestId])
+  @@map("admin_audit_log")
+}
