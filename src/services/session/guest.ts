@@ -1,0 +1,68 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { PrismaClient } from '@prisma/client';
+import { ServiceError } from '@/lib/errors';
+import { t } from '@/lib/t';
+
+const dayMs = 24 * 60 * 60 * 1000;
+const idleMs = 30 * dayMs;
+const lifetimeMs = 90 * dayMs;
+const credentialPattern = /^[A-Za-z0-9_-]{43}$/;
+
+type GuestDatabase = Pick<PrismaClient, 'guestSession' | '$queryRaw'>;
+export type GuestPrincipal = { id: string; homeCityId: string };
+
+function hashCredential(credential: string) {
+  return createHash('sha256').update(credential).digest('hex');
+}
+
+export async function createGuestSession(db: GuestDatabase, now = new Date()) {
+  const credential = randomBytes(32).toString('base64url');
+  const session = await db.guestSession.create({
+    data: {
+      tokenHash: hashCredential(credential),
+      homeCityId: 'tehran',
+      createdAt: now,
+      lastSeenAt: now,
+      absoluteExpiresAt: new Date(now.getTime() + lifetimeMs),
+      settings: { create: {} },
+    },
+    select: { id: true, homeCityId: true, absoluteExpiresAt: true },
+  });
+  return { ...session, credential };
+}
+
+export async function findActiveGuestSession(
+  db: GuestDatabase,
+  credential: string | undefined,
+  now = new Date(),
+): Promise<GuestPrincipal | null> {
+  if (!credential || !credentialPattern.test(credential)) return null;
+
+  // Read and touch atomically. An older request finishing later cannot shorten the idle window.
+  const idleCutoff = new Date(now.getTime() - idleMs);
+  const [principal] = await db.$queryRaw<GuestPrincipal[]>`
+    UPDATE "guest_sessions"
+    SET "last_seen_at" = GREATEST("last_seen_at", ${now}::timestamptz)
+    WHERE "token_hash" = ${hashCredential(credential)}
+      AND "revoked_at" IS NULL
+      AND "last_seen_at" > ${idleCutoff}::timestamptz
+      AND "absolute_expires_at" > ${now}::timestamptz
+    RETURNING "id", "home_city_id" AS "homeCityId"
+  `;
+  return principal ?? null;
+}
+
+export function requireGuestOwnership(principal: GuestPrincipal, ownerSessionId: string) {
+  if (principal.id !== ownerSessionId) throw new ServiceError(t('http.notFound'), 'NOT_FOUND');
+}
+
+export async function revokeGuestSession(
+  db: GuestDatabase,
+  principal: GuestPrincipal,
+  now = new Date(),
+) {
+  await db.guestSession.updateMany({
+    where: { id: principal.id, revokedAt: null },
+    data: { revokedAt: now },
+  });
+}
