@@ -46,3 +46,10 @@ model Session {
 }
 
 // --- Add your domain models below ---
+
+model WorkerHeartbeat {
+  replicaId  String   @id @map("replica_id") @db.VarChar(128)
+  lastSeenAt DateTime @map("last_seen_at") @db.Timestamptz(3)
+
+  @@map("worker_heartbeat")
+}

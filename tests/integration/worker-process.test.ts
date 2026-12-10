@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { startHeartbeat } from '@/worker/heartbeat';
 import { createWorker, runWorker } from '@/worker/index';
 import { migrate } from '@/worker/migrate';
 
@@ -21,7 +22,7 @@ if (
   throw new Error('Worker integration requires a loopback PostgreSQL fixture.');
 }
 
-const database = `t009_worker_process_${randomUUID().replaceAll('-', '')}`;
+const database = `t011_worker_process_${randomUUID().replaceAll('-', '')}`;
 const role = `${database}_run`;
 const password = randomUUID().replaceAll('-', '');
 const provisionerUrl = new URL(fixtureUrl);
@@ -54,6 +55,7 @@ beforeAll(async () => {
   await provisioner.query(
     `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO "${role}"`,
   );
+  await provisioner.query(`GRANT SELECT, INSERT, UPDATE ON public.worker_heartbeat TO "${role}"`);
   await expect(runtime.query('CREATE TABLE pgboss.forbidden (id integer)')).rejects.toMatchObject({
     code: '42501',
   });
@@ -82,6 +84,42 @@ async function beforeDeadline<T>(promise: Promise<T>, failure: string): Promise<
     timer.abort();
   }
 }
+
+it('preserves one heartbeat row and advances its timestamp on worker restart', async () => {
+  const replica = 'fixture-restarted-worker';
+  const stop = await startHeartbeat(runtime, workerUrl.toString(), replica, () => {
+    throw new Error('Heartbeat failed.');
+  });
+  let first: Date;
+  try {
+    const { rows } = await runtime.query<{ last_seen_at: Date }>(
+      'SELECT last_seen_at FROM public.worker_heartbeat WHERE replica_id = $1',
+      [replica],
+    );
+    expect(rows).toHaveLength(1);
+    first = rows[0].last_seen_at;
+  } finally {
+    await stop();
+  }
+  await delay(10);
+
+  const stopRestart = await startHeartbeat(runtime, workerUrl.toString(), replica, () => {
+    throw new Error('Heartbeat failed after restart.');
+  });
+  try {
+    const { rows } = await runtime.query<{ last_seen_at: Date }>(
+      'SELECT last_seen_at FROM public.worker_heartbeat WHERE replica_id = $1',
+      [replica],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].last_seen_at.getTime()).toBeGreaterThan(first.getTime());
+  } finally {
+    await stopRestart();
+  }
+  await expect(runtime.query('CREATE TABLE public.forbidden (id integer)')).rejects.toMatchObject({
+    code: '42501',
+  });
+});
 
 it('allows queue DML and finishes an in-flight fixture job while the worker drains', async () => {
   const boss = createWorker({ executeSql: (sql, values) => runtime.query(sql, values) });
@@ -133,7 +171,12 @@ it.skipIf(process.platform === 'win32')(
       throw new Error('Run npm run build:worker before the POSIX process integration test.');
     });
     const child = spawn(process.execPath, [entrypoint], {
-      env: { NODE_ENV: 'test', APP_ENV: 'test', DATABASE_URL: workerUrl.toString() },
+      env: {
+        NODE_ENV: 'test',
+        APP_ENV: 'test',
+        DATABASE_URL: workerUrl.toString(),
+        WORKER_REPLICA_ID: 'fixture-posix-worker',
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -151,6 +194,12 @@ it.skipIf(process.platform === 'win32')(
         'Worker process startup timed out.',
       );
       expect(output).toContain('"event":"worker_started"');
+      expect(
+        await runtime.query(
+          'SELECT last_seen_at FROM public.worker_heartbeat WHERE replica_id = $1',
+          ['fixture-posix-worker'],
+        ),
+      ).toMatchObject({ rows: [{ last_seen_at: expect.any(Date) }] });
       expect(child.kill('SIGTERM')).toBe(true);
       expect(await beforeDeadline(closed, 'Worker process shutdown timed out.')).toEqual([0, null]);
       expect(output).toContain('"event":"worker_stopped"');

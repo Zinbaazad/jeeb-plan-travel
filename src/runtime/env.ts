@@ -41,9 +41,15 @@ const databaseSchema = z.object({
   DATABASE_CA_PEM: z.string().refine(isAbsolute).optional(),
 });
 
-const workerSchema = databaseSchema.extend({ DATABASE_URL: databaseUrl });
+const runtimeSchema = databaseSchema.extend({ DATABASE_URL: databaseUrl });
+const workerSchema = runtimeSchema.extend({
+  WORKER_REPLICA_ID: z
+    .string()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/)
+    .optional(),
+});
 const migrationSchema = databaseSchema.extend({ MIGRATION_DATABASE_URL: databaseUrl });
-const webSchema = workerSchema.extend({
+const webSchema = runtimeSchema.extend({
   APP_ORIGIN: origin.optional(),
   PORT: boundedInteger(3000, 65535),
   HOSTNAME: z
@@ -118,7 +124,10 @@ export function loadWebEnv(input: EnvironmentInput = process.env) {
 
 export function loadWorkerEnv(input: EnvironmentInput = process.env) {
   const source = parseEnv(workerSchema, input);
-  return readDatabaseConfig(source, 'DATABASE_URL', source.DATABASE_URL);
+  return {
+    ...readDatabaseConfig(source, 'DATABASE_URL', source.DATABASE_URL),
+    replicaId: source.WORKER_REPLICA_ID,
+  };
 }
 
 export function loadMigrationEnv(input: EnvironmentInput = process.env) {
