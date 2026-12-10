@@ -47,6 +47,52 @@ model Session {
 
 // --- Add your domain models below ---
 
+model City {
+  id            String         @id
+  timezone      String
+  guestSessions GuestSession[]
+
+  @@map("cities")
+}
+
+model GuestSession {
+  id                String           @id @default(uuid()) @db.Uuid
+  tokenHash         String           @unique @map("token_hash") @db.VarChar(64)
+  homeCityId        String           @map("home_city_id")
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt        DateTime         @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  absoluteExpiresAt DateTime         @map("absolute_expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  homeCity          City             @relation(fields: [homeCityId], references: [id], onDelete: Restrict)
+  settings          SessionSettings?
+
+  @@index([homeCityId])
+  @@index([lastSeenAt])
+  @@index([absoluteExpiresAt])
+  @@map("guest_sessions")
+}
+
+model SessionSettings {
+  sessionId              String       @id @map("session_id") @db.Uuid
+  theme                  String       @default("system")
+  interests              String[]     @default([])
+  defaultTransportMode   String?      @map("default_transport_mode")
+  personalizationEnabled Boolean      @default(true) @map("personalization_enabled")
+  preferenceVersion      Int          @default(0) @map("preference_version")
+  session                GuestSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("session_settings")
+}
+
+model RequestLimit {
+  bucketKey String   @id @map("bucket_key") @db.VarChar(64)
+  used      Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("request_limits")
+}
+
 model WorkerHeartbeat {
   replicaId  String   @id @map("replica_id") @db.VarChar(128)
   lastSeenAt DateTime @map("last_seen_at") @db.Timestamptz(3)

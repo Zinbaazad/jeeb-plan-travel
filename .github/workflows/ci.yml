@@ -104,7 +104,11 @@ jobs:
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres queue_test
           npm run test:integration
       - run: npx playwright install --with-deps chromium
-      - run: npm run db:deploy
+      - name: Migrate the browser fixture
+        run: node dist/migrate.js
+        env:
+          APP_ENV: test
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app?schema=public
       - run: npm run db:seed
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -115,38 +119,60 @@ jobs:
           retention-days: 7
 
   docker:
-    name: Docker image
+    name: Docker targets and Compose
     runs-on: ubuntu-latest
+    env:
+      JEEB_WEB_IMAGE: jibplan-web:${{ github.sha }}
+      JEEB_WORKER_IMAGE: jibplan-worker:${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - uses: docker/setup-buildx-action@v3
-      - name: Resolve and record the Debian slim base
-        id: baseline
+      - name: Verify the pinned Debian slim base
         run: |
-          image="node:$(tr -d '[:space:]' < .nvmrc)-slim"
+          image="$(sed -n 's/^ARG NODE_IMAGE=//p' Dockerfile)"
+          version="$(tr -d '[:space:]' < .nvmrc)"
+          [[ "$image" == "node:$version-slim@sha256:"* ]]
           docker pull "$image"
-          ref="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
-          printf 'node_image=%s\n' "$ref" >> "$GITHUB_OUTPUT"
           docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .RepoDigests 0}}' "$image"
-      - name: Build image
+      - name: Prepare local-file build context fixtures
+        run: |
+          touch .env.t010-ci
+          mkdir -p .next dist node_modules
+          touch .next/context-fixture dist/context-fixture node_modules/.t010-context-fixture
+      - name: Build the web target
         uses: docker/build-push-action@v6
         with:
           context: .
+          target: web
+          platforms: linux/amd64
           build-args: |
-            NODE_IMAGE=${{ steps.baseline.outputs.node_image }}
             NPM_VERSION=${{ env.NPM_VERSION }}
           push: false
           load: true
-          tags: app:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Smoke-test the image
+          tags: ${{ env.JEEB_WEB_IMAGE }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=jeeb-web
+          cache-to: type=gha,scope=jeeb-web,mode=max
+      - name: Build the worker target
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: worker
+          platforms: linux/amd64
+          build-args: |
+            NPM_VERSION=${{ env.NPM_VERSION }}
+          push: false
+          load: true
+          tags: ${{ env.JEEB_WORKER_IMAGE }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: |
+            type=gha,scope=jeeb-web
+            type=gha,scope=jeeb-worker
+          cache-to: type=gha,scope=jeeb-worker,mode=max
+      - name: Smoke-test clean, upgraded and failed migration stacks
         run: |
-          docker network create ci
-          docker run -d --name db --network ci -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=app postgres:17-alpine
-          for i in $(seq 1 30); do docker exec db pg_isready -U postgres && break; sleep 1; done
-          docker run -d --name web --network ci -p 3000:3000 \
-            -e DATABASE_URL=postgresql://postgres:postgres@db:5432/app?schema=public \
-            -e APP_ENV=test app:ci
-          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && exit 0; sleep 2; done
-          docker logs web; exit 1
+          docker image inspect -f '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$JEEB_WEB_IMAGE" "$JEEB_WORKER_IMAGE"
+          bash scripts/compose-smoke.sh

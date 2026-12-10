@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -15,6 +16,13 @@ if (
 ) {
   throw new Error('Migration tests require a loopback PostgreSQL fixture.');
 }
+
+const migrationDirectory = new URL('../../prisma/migrations/', import.meta.url);
+const migrationNames = readdirSync(migrationDirectory, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+const latestMigration = migrationNames.at(-1);
 
 const suffix = randomUUID().replaceAll('-', '');
 const admin = new Pool({ connectionString, connectionTimeoutMillis: 5_000 });
@@ -55,11 +63,15 @@ async function createDatabase(purpose: string) {
   return { pool, env: { APP_ENV: 'test', MIGRATION_DATABASE_URL: url.toString() } };
 }
 
-async function expectMigrated(pool: Pool) {
+async function appliedMigrations(pool: Pool) {
   const history = await pool.query<{ migration_name: string }>(
-    'SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NOT NULL',
+    'SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name',
   );
-  expect(history.rows.filter((row) => row.migration_name === '0001_init')).toHaveLength(1);
+  return history.rows.map(({ migration_name }) => migration_name);
+}
+
+async function expectMigrated(pool: Pool) {
+  expect(await appliedMigrations(pool)).toEqual(migrationNames);
   expect(await pool.query('SELECT version FROM pgboss.version')).toMatchObject({
     rows: [{ version: 48 }],
   });
@@ -100,8 +112,8 @@ it('serializes releases before either schema is installed and safely replays', a
     await locker.query('SELECT pg_advisory_unlock($1::bigint)', [RELEASE_LOCK_KEY]);
     locker.release();
     expect(await attempts).toEqual([
-      { status: 'fulfilled', value: { appSchemaVersion: '0001_init', queueSchemaVersion: 48 } },
-      { status: 'fulfilled', value: { appSchemaVersion: '0001_init', queueSchemaVersion: 48 } },
+      { status: 'fulfilled', value: { appSchemaVersion: latestMigration, queueSchemaVersion: 48 } },
+      { status: 'fulfilled', value: { appSchemaVersion: latestMigration, queueSchemaVersion: 48 } },
     ]);
   }
 
@@ -110,10 +122,18 @@ it('serializes releases before either schema is installed and safely replays', a
 
 it('upgrades the boilerplate baseline and preserves existing application rows', async () => {
   const { pool, env } = await createDatabase('baseline');
+  const baseline = new Pool({ connectionString: env.MIGRATION_DATABASE_URL });
+  try {
+    await baseline.query(
+      readFileSync(new URL('0001_init/migration.sql', migrationDirectory), 'utf8'),
+    );
+  } finally {
+    await baseline.end();
+  }
   const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js');
   execFileSync(
     process.execPath,
-    [prismaCli, 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'],
+    [prismaCli, 'migrate', 'resolve', '--applied', '0001_init', '--schema', 'prisma/schema.prisma'],
     {
       env: {
         NODE_ENV: 'test',
@@ -126,6 +146,7 @@ it('upgrades the boilerplate baseline and preserves existing application rows', 
       stdio: 'ignore',
     },
   );
+  expect(await appliedMigrations(pool)).toEqual(['0001_init']);
   await pool.query(`
     INSERT INTO public.users (id, username, "passwordHash", "fullName", "updatedAt")
     VALUES ('baseline-user', 'baseline-login', 'fixture-hash', 'Fixture', now())

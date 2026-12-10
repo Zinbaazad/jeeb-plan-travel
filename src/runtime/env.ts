@@ -49,7 +49,11 @@ const workerSchema = runtimeSchema.extend({
     .optional(),
 });
 const migrationSchema = databaseSchema.extend({ MIGRATION_DATABASE_URL: databaseUrl });
+const runtimeSecret = z.string().regex(/^[A-Za-z0-9_-]{43,128}$/);
+
 const webSchema = runtimeSchema.extend({
+  RATE_LIMIT_SECRET: runtimeSecret.optional(),
+  TRUSTED_INGRESS_TOKEN: runtimeSecret.optional(),
   APP_ORIGIN: origin.optional(),
   PORT: boundedInteger(3000, 65535),
   HOSTNAME: z
@@ -114,9 +118,21 @@ export function loadWebEnv(input: EnvironmentInput = process.env) {
   if (isDeployed(database.appEnv) && !source.APP_ORIGIN?.startsWith('https://')) {
     invalidVariables(['APP_ORIGIN']);
   }
+  const appOrigin = source.APP_ORIGIN ?? `http://localhost:${source.PORT}`;
+  const fixture =
+    !isDeployed(database.appEnv) &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(new URL(appOrigin).hostname);
+  if (!source.RATE_LIMIT_SECRET && (!fixture || source.TRUSTED_INGRESS_TOKEN)) {
+    invalidVariables(['RATE_LIMIT_SECRET']);
+  }
+  if (source.TRUSTED_INGRESS_TOKEN && source.TRUSTED_INGRESS_TOKEN === source.RATE_LIMIT_SECRET) {
+    invalidVariables(['TRUSTED_INGRESS_TOKEN']);
+  }
   return {
     ...database,
-    appOrigin: source.APP_ORIGIN ?? `http://localhost:${source.PORT}`,
+    appOrigin,
+    rateLimitSecret: source.RATE_LIMIT_SECRET ?? 'loopback-unverified-quota-v1',
+    trustedIngressToken: source.TRUSTED_INGRESS_TOKEN,
     port: source.PORT,
     hostname: source.HOSTNAME,
   };

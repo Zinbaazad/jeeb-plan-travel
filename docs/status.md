@@ -1,16 +1,61 @@
 # Jeeb Plan implementation status
 
+Phase 0 is in progress. Accepted plan tasks **6 of 65**. The latest merge on `main` is T-009 at `ecadb83`.
+
+## Active Foundation tasks
+
+T-006 uses the accepted T-004 and T-005 boundaries. T-010 and T-011 use the accepted T-009 worker and migrator. All three are in progress on separate branches from `ecadb83`.
+
+The owner delegated routine task acceptance and merges. Verified task gates and post-merge CI are the basis for advancing work. [Delegated acceptance decision](decisions/013-delegated-task-acceptance.md)
+
+### T-006 guest identity
+
+1. Define the city, guest and settings schema and the stable Tehran home row.
+2. Verify expiry, revocation and ownership on disposable PostgreSQL 17.
+3. Use the shared HTTP boundary for session creation and recovery with a hashed credential and the specified cookie.
+4. Share a single pending bootstrap request in the browser and verify reuse across reloads.
+5. Review the HTTP, service and ownership boundaries at the T-005/T-006 checkpoint.
+
+**Verified locally.** `npm run lint:all` passed. Coverage ran 231 unit tests and the web build passed without runtime credentials. The fresh PostgreSQL 17.12 migration matched the Prisma schema. Full local integration passed 12 tests, with the POSIX `SIGTERM` fixture scheduled on Linux. All 28 Playwright tests passed, including anonymous browsing, new and recovered sessions, origin rejection and shared bootstrap. Linux CI is pending. [HTTP and ownership checkpoint](decisions/014-http-and-guest-ownership-review.md)
+
+### T-010 images and Compose
+
+1. Set up separate non-root web and worker targets with the pinned Linux base and locked packages.
+2. Serve the standalone web assets and ship the private worker and migrator entries.
+3. Run Compose migration after PostgreSQL readiness and verify startup ordering and failed-migration behavior.
+4. Verify empty and upgraded PostgreSQL, the developer DB-only workflow and public port exposure on Linux CI.
+5. Check role separation and image boundaries at the T-009/T-010 checkpoint.
+
+### T-011 application probes and worker heartbeat
+
+1. Define the liveness and readiness HTTP contracts and preserve the readiness alias.
+2. Verify bounded database checks and application and queue schema compatibility against fixtures.
+3. Record heartbeat and replica identity from the worker process with controlled start and shutdown behavior.
+4. Test healthy and unavailable database responses at the three probe paths.
+5. Verify worker restart and keep Docker probe wiring compatible with the parallel T-010 work.
+
+T-011 local verification uses the T-009 migrator on disposable PostgreSQL. Its combined image gate follows T-010 so the web readiness check sees both application and queue schemas provisioned by the one-shot migrator.
+
 ## Phase 0 · T-005 shared HTTP boundary
 
-**Verified locally.** T-005 traces R-03, R-06, R-07, R-08 and the cookie-free entry portion of AC-01. Catalog browsing evidence follows in T-110. Linux CI is pending.
+**Merged.** The owner accepted T-005 and merge commit `0793f21` is on `main`. Local checks passed, and all three Linux jobs passed on the PR and on `main`. T-005 traces R-03, R-06, R-07, R-08 and the cookie-free entry portion of AC-01. Catalog browsing evidence follows in T-110. [T-005 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/5) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48280047521)
 
 - `npm run lint:all` and the production build without database credentials passed. `npm run test:coverage` passed 215 tests, including 18 HTTP boundary cases for Origin, status codes, error redaction, request IDs and private cache controls.
 - PostgreSQL 17.12 applied the initial migration in an isolated database. All 25 Playwright tests passed, including anonymous home access at 320px and 1280px in light and dark themes, no automatic geolocation request, and the health and legacy redirect contracts.
 - T-006 uses the shared boundary for guest ownership. T-013 owns product admin OIDC and moves the legacy Users entry out of the product build. T-009 is the parallel worker and migrator task.
 
+## Phase 0 · T-009 worker and migrator packaging
+
+**Merged.** The owner accepted T-009 and merge commit `ecadb83` is on `main`. Local checks and all three Linux jobs passed on the PR and on the combined `main`, including PostgreSQL 17 integration, the POSIX `SIGTERM` fixture, Playwright and Docker health. T-009 traces R-02, R-05, R-43 and R-44. [T-009 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/6) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48280695418)
+
+- `npm run lint:all` passed. `npm run test:coverage` passed 203 tests. The no-secrets web build and both Node bundles built, and `node --check` passed for both entries.
+- PostgreSQL 17.12 integration passed eight cases, including clean and baseline migration, concurrent release locking, role restrictions, redacted failure and retry, and real job drain. The Windows run leaves the POSIX `SIGTERM` case for Linux CI.
+- Fixture provisioning timed out during a concurrent web build. The complete integration suite passed in 25.73 seconds after the build finished.
+- T-010 owns the image targets and one-shot Compose migration workflow. Q-01 owns live migration-role and platform proof. [Worker and migration decision](decisions/012-worker-and-release-migration.md)
+
 ## Phase 0 · T-004 runtime configuration and server boundaries
 
-**Merged.** T-001 through T-004 are accepted. T-004 is on `main` at `f3c2992`. The refreshed PR passed all three CI jobs. Accepted plan tasks **4 of 65**. T-004 traces R-01, R-03, R-19 and R-43. [T-004 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/4) · [T-004 CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48265409384)
+**Merged.** T-004 is on `main` at `f3c2992`. The refreshed PR passed all three CI jobs. T-004 traces R-01, R-03, R-19 and R-43. [T-004 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/4) · [T-004 CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48265409384)
 
 The three `main` jobs started together and finished successfully after 2 minutes 13 seconds. [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48265960826)
 
@@ -31,9 +76,9 @@ The three `main` jobs started together and finished successfully after 2 minutes
 
 ### Next three tasks
 
-1. T-005 · Shared HTTP boundary and browser checks are in progress.
-2. T-009 · Worker and migrator packaging is in progress in parallel.
-3. T-006 · Build guest identity after T-005 local acceptance.
+1. T-007 · Add distributed request limits and verify trusted proxy identity after T-006.
+2. T-008 · Add admin identity, allowlist and audit storage after T-007.
+3. T-013 · Wire the OIDC browser flow and isolate the legacy entry after T-008.
 
 ## Phase 0 · T-003 hosting and provider prerequisites
 
@@ -66,12 +111,3 @@ The three `main` jobs started together and finished successfully after 2 minutes
 - The initial baseline was imported from the workspace into `main` as `bbeed9a`. The T-001 code commit `13f672f` passed all three jobs. [T-001 PR #1](https://github.com/Zinbaazad/jeeb-plan-travel/pull/1) · [CI run](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47365785536)
 - Live gates and their owners are tracked in the [staging evidence register](runbooks/staging-evidence.md).
 - The existing [AC matrix](implementation-plan.md#product-acceptance) maps all 36 criteria. T-001 traces R-01 and has no product AC result.
-
-## Phase 0 · T-009 worker and migrator packaging
-
-**Verified locally.** T-009 traces R-02, R-05, R-43 and R-44. Linux CI is pending.
-
-- `npm run lint:all` passed. `npm run test:coverage` passed 203 tests. The no-secrets web build and both Node bundles built, and `node --check` passed for both entries.
-- PostgreSQL 17.12 integration passed eight cases, including clean and baseline migration, concurrent release locking, role restrictions, redacted failure and retry, and real job drain. The Windows run leaves the POSIX `SIGTERM` case for Linux CI.
-- Fixture provisioning timed out during a concurrent web build. The complete integration suite passed in 25.73 seconds after the build finished.
-- T-010 owns the image targets and one-shot Compose migration workflow. Q-01 owns live migration-role and platform proof. [Worker and migration decision](decisions/012-worker-and-release-migration.md)
