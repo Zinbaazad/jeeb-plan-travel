@@ -86,28 +86,41 @@ function checkFile(filePath) {
 }
 
 function checkLayoutDefaults() {
-  const layoutPath = path.join(srcRoot, 'app', 'layout.tsx');
+  const layoutPath = path.join(srcRoot, 'app', 'document-layout.tsx');
   if (!fs.existsSync(layoutPath)) {
-    violations.push('src/app/layout.tsx:1 Missing root layout file.');
+    violations.push('src/app/document-layout.tsx:1 Missing root layout file.');
     return;
   }
   const layoutContent = fs.readFileSync(layoutPath, 'utf8');
   if (!layoutContent.includes('lang={locale.lang}')) {
     violations.push(
-      'src/app/layout.tsx:1 Root <html> must use lang={locale.lang} from @/lib/locale.',
+      'src/app/document-layout.tsx:1 Root <html> must use lang={locale.lang} from @/lib/locale.',
     );
   }
   if (!layoutContent.includes('dir={locale.dir}')) {
     violations.push(
-      'src/app/layout.tsx:1 Root <html> must use dir={locale.dir} from @/lib/locale.',
+      'src/app/document-layout.tsx:1 Root <html> must use dir={locale.dir} from @/lib/locale.',
     );
   }
   if (!layoutContent.includes('<DirectionProvider')) {
-    violations.push('src/app/layout.tsx:1 Root layout must wrap the app in <DirectionProvider>.');
+    violations.push(
+      'src/app/document-layout.tsx:1 Root layout must wrap the app in <DirectionProvider>.',
+    );
+  }
+}
+
+for (const [file, documentLayout] of [
+  ['src/app/layout.tsx', './document-layout'],
+  ['dev/legacy/src/app/layout.tsx', '@/app/document-layout'],
+]) {
+  const entry = fs.readFileSync(path.join(projectRoot, file), 'utf8');
+  if (!entry.includes(`export { default, metadata } from '${documentLayout}';`)) {
+    violations.push(`${file}:1 Layout must use the shared locale document shell.`);
   }
 }
 
 walk(srcRoot);
+walk(path.join(projectRoot, 'dev', 'legacy', 'src'));
 checkLayoutDefaults();
 
 if (violations.length > 0) {

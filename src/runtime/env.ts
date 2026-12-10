@@ -12,6 +12,16 @@ export type DatabaseEnv = {
   databaseCaPem?: string;
 };
 
+export type AdminOidcEnv = {
+  issuer: string;
+  clientId: string;
+  clientSecret: string;
+  stateSecret: string;
+  requiredAcr: string;
+  callback: string;
+  allowHttp: boolean;
+};
+
 export class RuntimeEnvError extends Error {}
 
 function boundedInteger(fallback: number, maximum: number) {
@@ -51,7 +61,28 @@ const workerSchema = runtimeSchema.extend({
 const migrationSchema = databaseSchema.extend({ MIGRATION_DATABASE_URL: databaseUrl });
 const runtimeSecret = z.string().regex(/^[A-Za-z0-9_-]{43,128}$/);
 
+const issuerUrl = z
+  .string()
+  .max(1024)
+  .refine((value) => {
+    const url = URL.parse(value);
+    return Boolean(
+      url &&
+      ['https:', 'http:'].includes(url.protocol) &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      !/[\s\\?#]/.test(value),
+    );
+  });
+
 const webSchema = runtimeSchema.extend({
+  ADMIN_OIDC_ISSUER: issuerUrl.optional(),
+  ADMIN_OIDC_CLIENT_ID: z.string().trim().min(1).max(255).optional(),
+  ADMIN_OIDC_CLIENT_SECRET: z.string().min(1).max(1024).optional(),
+  ADMIN_SESSION_SECRET: runtimeSecret.optional(),
+  ADMIN_OIDC_REQUIRED_ACR: z.string().trim().min(1).max(255).optional(),
   RATE_LIMIT_SECRET: runtimeSecret.optional(),
   TRUSTED_INGRESS_TOKEN: runtimeSecret.optional(),
   APP_ORIGIN: origin.optional(),
@@ -112,6 +143,51 @@ function readDatabaseConfig(
   };
 }
 
+function readAdminOidc(
+  source: z.infer<typeof webSchema>,
+  appOrigin: string,
+  appEnv: AppEnvironment,
+): AdminOidcEnv | undefined {
+  const keys = [
+    'ADMIN_OIDC_ISSUER',
+    'ADMIN_OIDC_CLIENT_ID',
+    'ADMIN_OIDC_CLIENT_SECRET',
+    'ADMIN_SESSION_SECRET',
+    'ADMIN_OIDC_REQUIRED_ACR',
+  ] as const;
+  if (!isDeployed(appEnv) && keys.every((name) => source[name] === undefined)) return;
+  const missing = keys.filter((name) => source[name] === undefined);
+  if (missing.length) invalidVariables(missing);
+
+  const issuer = new URL(source.ADMIN_OIDC_ISSUER!);
+  const localhost = ['localhost', '127.0.0.1', '[::1]'];
+  const allowHttp =
+    issuer.protocol === 'http:' &&
+    !isDeployed(appEnv) &&
+    localhost.includes(new URL(appOrigin).hostname) &&
+    localhost.includes(issuer.hostname);
+  if (issuer.protocol !== 'https:' && !allowHttp) invalidVariables(['ADMIN_OIDC_ISSUER']);
+  if (
+    [
+      source.RATE_LIMIT_SECRET,
+      source.TRUSTED_INGRESS_TOKEN,
+      source.ADMIN_OIDC_CLIENT_SECRET,
+    ].includes(source.ADMIN_SESSION_SECRET)
+  ) {
+    invalidVariables(['ADMIN_SESSION_SECRET']);
+  }
+
+  return {
+    issuer: source.ADMIN_OIDC_ISSUER!,
+    clientId: source.ADMIN_OIDC_CLIENT_ID!,
+    clientSecret: source.ADMIN_OIDC_CLIENT_SECRET!,
+    stateSecret: source.ADMIN_SESSION_SECRET!,
+    requiredAcr: source.ADMIN_OIDC_REQUIRED_ACR!,
+    callback: new URL('/api/admin/auth/callback', appOrigin).href,
+    allowHttp,
+  };
+}
+
 export function loadWebEnv(input: EnvironmentInput = process.env) {
   const source = parseEnv(webSchema, input);
   const database = readDatabaseConfig(source, 'DATABASE_URL', source.DATABASE_URL);
@@ -133,6 +209,7 @@ export function loadWebEnv(input: EnvironmentInput = process.env) {
     appOrigin,
     rateLimitSecret: source.RATE_LIMIT_SECRET ?? 'loopback-unverified-quota-v1',
     trustedIngressToken: source.TRUSTED_INGRESS_TOKEN,
+    adminOidc: readAdminOidc(source, appOrigin, database.appEnv),
     port: source.PORT,
     hostname: source.HOSTNAME,
   };

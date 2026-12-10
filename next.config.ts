@@ -12,6 +12,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactCompiler: true,
   output: 'standalone',
+  logging: {
+    incomingRequests: {
+      ignore: [/^\/api\/admin\/auth\/callback(?:[/?]|$)/],
+    },
+  },
 
   // pino's pretty transport runs in a worker thread the bundler cannot trace.
   serverExternalPackages: ['pino', 'pino-pretty'],

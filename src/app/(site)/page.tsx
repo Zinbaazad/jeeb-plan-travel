@@ -10,7 +10,7 @@ export default function HomePage() {
       <header className="flex items-center justify-between gap-4 py-4">
         <ThemeToggle />
         <Link
-          href="/admin/users"
+          href="/admin"
           className={buttonVariants({ variant: 'outline', className: 'min-h-11' })}
         >
           {t('home.adminAccess')}

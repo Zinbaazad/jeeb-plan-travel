@@ -5,7 +5,7 @@ import type { PrismaClient } from '@prisma/client';
 vi.mock('server-only', () => ({}));
 
 // Validated env — deterministic values so tests never read a real .env.
-vi.mock('@/lib/env', () => ({
+vi.mock('@legacy/lib/env', () => ({
   getLegacyEnv: () => ({
     SESSION_MAX_AGE_DAYS: 7,
     SKIP_AUTH: false,
@@ -46,7 +46,7 @@ vi.mock('next/cache', () => ({
 }));
 
 // Prisma singleton → deep mock. Tests reach it through helpers/prisma-mock.ts.
-vi.mock('@/lib/prisma', async () => {
+vi.mock('@legacy/lib/prisma', async () => {
   const { mockDeep } = await import('vitest-mock-extended');
   const prismaMock = mockDeep<PrismaClient>();
   return { getPrisma: () => prismaMock };

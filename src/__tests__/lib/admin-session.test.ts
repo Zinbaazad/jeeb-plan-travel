@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import { adminCookiePolicy } from '@/lib/admin-session';
 import { guestCookiePolicy } from '@/lib/guest-session';
-import { SESSION_COOKIE } from '@/lib/session-cookie';
 
 it.each(['staging', 'production', 'development', 'test'] as const)(
   'uses a separate host-only secure admin cookie over HTTPS in %s',
@@ -15,7 +14,7 @@ it.each(['staging', 'production', 'development', 'test'] as const)(
       path: '/',
     });
     expect(adminCookiePolicy(config).name).not.toBe(guestCookiePolicy(config).name);
-    expect(adminCookiePolicy(config).name).not.toBe(SESSION_COOKIE);
+    expect(adminCookiePolicy(config).name).not.toBe('session');
   },
 );
 

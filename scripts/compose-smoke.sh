@@ -20,7 +20,14 @@ verify_targets() {
   version="v$(tr -d '[:space:]' < .nvmrc)"
   for image in "$JEEB_WEB_IMAGE" "$JEEB_WORKER_IMAGE"; do
     test "$(docker run --rm "$image" node --version)" = "$version"
-    docker run --rm "$image" sh -ec 'test "$(id -u)" -ne 0; test ! -e .env; test ! -e .git'
+    docker run --rm "$image" sh -ec '
+      test "$(id -u)" -ne 0
+      test ! -e .env
+      test ! -e .git
+      test ! -e dev/legacy
+      test ! -e tests/fixtures
+      test ! -e node_modules/bcryptjs
+    '
   done
   docker run --rm "$JEEB_WEB_IMAGE" sh -ec 'test -r server.js; test ! -e prisma/schema.prisma; test -w .next/cache'
   docker run --rm "$JEEB_WORKER_IMAGE" sh -ec '
@@ -33,10 +40,26 @@ verify_targets() {
   '
 }
 
+verify_legacy_absence() {
+  local route credential response_headers
+  for route in /login /login/example /admin/users /admin/users/example; do
+    for credential in '' 'session=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff'; do
+      response_headers="$(curl --silent --show-error --max-time 5 --output /dev/null \
+        --dump-header - --header "Cookie: $credential" "$origin$route")"
+      printf '%s\n' "$response_headers" | grep -Eq '^HTTP/[0-9.]+ 404([[:space:]]|$)'
+      if printf '%s\n' "$response_headers" | grep -iq '^location:'; then
+        printf 'Unexpected Location header on %s\n' "$route" >&2
+        return 1
+      fi
+    done
+  done
+}
+
 verify_ready() {
   local attempt html css_path css font_path id role service worker_log
   curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 \
     "$origin/api/health/ready" | grep -F '"status":"healthy"'
+  verify_legacy_absence
   html="$(curl -fsS "$origin/")"
   css_path="$(printf '%s' "$html" | grep -oE '/_next/static/[^" <]+[.]css' | sed -n '1p')"
   css="$(curl -fsS "$origin$css_path")"

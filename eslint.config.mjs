@@ -13,7 +13,7 @@ const eslintConfig = defineConfig([
   ...architectureConfig,
 
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['{src,dev/legacy/src}/**/*.{ts,tsx}'],
     ignores: ['src/components/ui/**'],
     rules: {
       'no-restricted-imports': [
@@ -32,14 +32,14 @@ const eslintConfig = defineConfig([
   },
 
   globalIgnores([
-    '.next/**',
+    '**/.next/**',
     'out/**',
     'build/**',
     'dist/**',
     'coverage/**',
     'playwright-report/**',
     'test-results/**',
-    'next-env.d.ts',
+    '**/next-env.d.ts',
     '.claude/**',
     '.beads/**',
   ]),

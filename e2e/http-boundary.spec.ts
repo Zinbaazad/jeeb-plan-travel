@@ -36,18 +36,6 @@ for (const width of [320, 1280]) {
   }
 }
 
-test('only the legacy Users entry redirects to the password login', async ({ request }) => {
-  const users = await request.get('/admin/users', { maxRedirects: 0 });
-  expect(users.status()).toBe(307);
-  expect(users.headers().location).toMatch(/\/login$/);
-  expect(users.headers()['cache-control']).toContain('no-store');
-
-  for (const path of ['/admin', '/explore', '/items/example', '/planner', '/for-you']) {
-    const response = await request.get(path, { maxRedirects: 0 });
-    expect(response.headers().location ?? '').not.toMatch(/\/login$/);
-  }
-});
-
 test('the public health probe preserves no-store and generates correlation IDs', async ({
   request,
 }) => {

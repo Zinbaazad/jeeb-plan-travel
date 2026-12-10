@@ -21,3 +21,4 @@ them. One file per decision, a paragraph or two each. Add a new one when you cha
 | [016](016-guest-request-limit-policy.md)       | Guest creation quota and trusted ingress evidence                |
 | [017](017-readiness-and-worker-heartbeat.md)   | Bounded readiness and worker heartbeat                           |
 | [018](018-admin-session-and-allowlist.md)      | Admin session lifetime and role revision                         |
+| [019](019-admin-oidc-and-local-reference.md)   | OIDC browser flow and the local reference entry                  |

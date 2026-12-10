@@ -4,30 +4,36 @@ import { fileURLToPath } from 'node:url';
 import nextTs from 'eslint-config-next/typescript';
 
 const sourceRoot = fileURLToPath(new URL('../src', import.meta.url));
+const legacyRoot = fileURLToPath(new URL('../dev/legacy/src', import.meta.url));
 const webCode = /^(?:actions|app|components)(?:\/|$)/;
 const serverEntry =
   /^app\/(?:.*\/)?(?:page|layout|template|loading|error|global-error|not-found|global-not-found|route|default)$/;
 const sharedCode = /^(?:components|lib|messages|types)\//;
 const serviceCode = /^services(?:\/|$)/;
 const webLib =
-  /^lib\/(?:action-result|auth|env|prisma|admin-session|guest-session|http|network-identity)(?:\/|$)/;
+  /^lib\/(?:action-result|auth|env|prisma|admin-session|admin-oidc|guest-session|http|network-identity)(?:\/|$)/;
 const runtimeCode = /^(?:runtime|worker)(?:\/|$)/;
 const database = /^(?:@prisma\/client|lib\/prisma|pg|pg-boss)(?:\/|$)/;
 const serverPackage = /^(?:next\/(?:headers|cache|server)|bcryptjs|pino|server-only)(?:\/|$)/;
 const framework = /^(?:next|react|react-dom)(?:\/|$)/;
 
-function fromSourceRoot(filePath) {
+function fromSourceRoot(filePath, root = sourceRoot) {
   return path
-    .relative(sourceRoot, filePath)
+    .relative(root, filePath)
     .replaceAll('\\', '/')
     .replace(/\.[cm]?[jt]sx?$/, '');
 }
 
-function resolveTarget(filename, specifier) {
+function resolveTarget(filename, specifier, legacy) {
   if (specifier.startsWith('@/'))
     return fromSourceRoot(path.resolve(sourceRoot, specifier.slice(2)));
+  if (legacy && specifier.startsWith('@legacy/')) {
+    return fromSourceRoot(path.resolve(legacyRoot, specifier.slice(8)), legacyRoot);
+  }
   if (specifier.startsWith('.') || path.isAbsolute(specifier)) {
-    return fromSourceRoot(path.resolve(path.dirname(filename), specifier));
+    const target = path.resolve(path.dirname(filename), specifier);
+    const local = fromSourceRoot(target, legacyRoot);
+    return legacy && !local.startsWith('../') ? local : fromSourceRoot(target);
   }
   return specifier;
 }
@@ -36,7 +42,10 @@ function isServerLib(moduleName) {
   return webLib.test(moduleName) || moduleName === 'lib/logger';
 }
 
-function restriction(importer, target, isClient) {
+function restriction(importer, target, isClient, legacy) {
+  if (!legacy && /^(?:@legacy\/|\.\.\/dev\/legacy(?:\/|$))/.test(target)) {
+    return 'Product code cannot import the local Users reference.';
+  }
   const isShared = sharedCode.test(importer) && !isServerLib(importer);
   const isAppIsland = importer.startsWith('app/') && !serverEntry.test(importer);
   const isServerDependency =
@@ -100,7 +109,9 @@ function isTypeOnly(node) {
 const architectureImports = {
   meta: { type: 'problem', schema: [], messages: { forbidden: '{{reason}}' } },
   create(context) {
-    const importer = fromSourceRoot(context.filename);
+    const local = fromSourceRoot(context.filename, legacyRoot);
+    const legacy = !local.startsWith('../');
+    const importer = legacy ? local : fromSourceRoot(context.filename);
     const isClient = context.sourceCode.ast.body.some((node) => node.directive === 'use client');
 
     function check(source) {
@@ -109,8 +120,8 @@ const architectureImports = {
           ? source.quasis[0].value.cooked
           : source?.value;
       if (typeof specifier !== 'string') return;
-      const target = resolveTarget(context.filename, specifier);
-      const reason = restriction(importer, target, isClient);
+      const target = resolveTarget(context.filename, specifier, legacy);
+      const reason = restriction(importer, target, isClient, legacy);
       if (reason) context.report({ node: source, messageId: 'forbidden', data: { reason } });
     }
 
@@ -137,7 +148,7 @@ const architectureImports = {
 const architectureConfig = [
   ...nextTs,
   {
-    files: ['src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
+    files: ['{src,dev/legacy/src}/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
     plugins: { 'jeeb-plan': { rules: { 'architecture-imports': architectureImports } } },
     rules: { 'jeeb-plan/architecture-imports': 'error' },
   },

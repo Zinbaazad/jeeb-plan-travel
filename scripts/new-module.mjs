@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Scaffolds a feature module that follows the reference Users module:
+ * Scaffolds a feature module in the local dev/legacy Users reference:
  *
  *   npm run new:module invoice
  *
@@ -8,14 +8,14 @@
  *   src/lib/validations/invoice.ts        zod schemas (+ message keys to add)
  *   src/services/invoice.service.ts       framework-free business logic
  *   src/actions/invoice.actions.ts        thin server actions
- *   src/app/invoices/page.tsx             server page (reads through the service)
- *   src/app/invoices/invoice-list.tsx     client island
+ *   src/app/(app)/invoices/page.tsx       server page (reads through the service)
+ *   src/app/(app)/invoices/invoice-list.tsx client island
  *   src/__tests__/services/invoice.service.test.ts
  *
  * and inserts placeholder message keys into the project's dictionary in
  * src/messages/. Nothing is overwritten. After running: add the Prisma model,
  * run `npm run db:migrate`, translate the placeholders, and wire the route
- * into src/lib/navigation.ts.
+ * into dev/legacy/src/lib/navigation.ts.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +31,7 @@ const camel = kebab.replace(/-([a-z])/g, (_, c) => c.toUpperCase()); // purchase
 const pascal = camel[0].toUpperCase() + camel.slice(1); // PurchaseOrder
 const plural = kebab.endsWith('s') ? kebab : `${kebab}s`; // route segment
 const root = path.resolve(import.meta.dirname, '..');
+const legacyRoot = path.join(root, 'dev', 'legacy');
 
 const files = {
   [`src/lib/validations/${kebab}.ts`]: `import { z } from 'zod';
@@ -46,10 +47,10 @@ export type Create${pascal}Input = z.infer<typeof create${pascal}Schema>;
 `,
 
   [`src/services/${kebab}.service.ts`]: `import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@legacy/lib/prisma';
 import { ServiceError } from '@/lib/errors';
 import { t } from '@/lib/t';
-import type { Create${pascal}Input } from '@/lib/validations/${kebab}';
+import type { Create${pascal}Input } from '@legacy/lib/validations/${kebab}';
 
 /**
  * ${pascal} service. Framework-free: no next/*, no React. Throw ServiceError for
@@ -67,14 +68,15 @@ export const ${camel.toUpperCase()}_LIST_SELECT = {
 export type ${pascal}ListItem = Prisma.${pascal}GetPayload<{ select: typeof ${camel.toUpperCase()}_LIST_SELECT }>;
 
 export function list${pascal}s(): Promise<${pascal}ListItem[]> {
-  return prisma.${camel}.findMany({ orderBy: { createdAt: 'desc' }, select: ${camel.toUpperCase()}_LIST_SELECT });
+  return getPrisma().${camel}.findMany({ orderBy: { createdAt: 'desc' }, select: ${camel.toUpperCase()}_LIST_SELECT });
 }
 
 export async function create${pascal}(input: Create${pascal}Input): Promise<${pascal}ListItem> {
-  return prisma.${camel}.create({ data: input, select: ${camel.toUpperCase()}_LIST_SELECT });
+  return getPrisma().${camel}.create({ data: input, select: ${camel.toUpperCase()}_LIST_SELECT });
 }
 
 export async function delete${pascal}(id: string): Promise<void> {
+  const prisma = getPrisma();
   const existing = await prisma.${camel}.findUnique({ where: { id } });
   if (!existing) throw new ServiceError(t('errors.notFound'), '${camel.toUpperCase()}_NOT_FOUND');
   await prisma.${camel}.delete({ where: { id } });
@@ -85,9 +87,9 @@ export async function delete${pascal}(id: string): Promise<void> {
 
 import { revalidatePath } from 'next/cache';
 import { type ActionResult, fromError, fromZodError, ok } from '@/lib/action-result';
-import { requireAuth } from '@/lib/auth';
-import { create${pascal}Schema, ${camel}IdSchema } from '@/lib/validations/${kebab}';
-import * as ${camel}s from '@/services/${kebab}.service';
+import { requireAuth } from '@legacy/lib/auth';
+import { create${pascal}Schema, ${camel}IdSchema } from '@legacy/lib/validations/${kebab}';
+import * as ${camel}s from '@legacy/services/${kebab}.service';
 
 const PATH = '/${plural}';
 
@@ -120,9 +122,9 @@ export async function delete${pascal}Action(id: unknown): Promise<ActionResult> 
 }
 `,
 
-  [`src/app/${plural}/page.tsx`]: `import { requireAuth } from '@/lib/auth';
+  [`src/app/(app)/${plural}/page.tsx`]: `import { requireAuth } from '@legacy/lib/auth';
 import { t } from '@/lib/t';
-import { list${pascal}s } from '@/services/${kebab}.service';
+import { list${pascal}s } from '@legacy/services/${kebab}.service';
 import { ${pascal}List } from './${kebab}-list';
 
 /** Server component: guards access, reads through the service, renders client islands. */
@@ -139,15 +141,15 @@ export default async function ${pascal}sPage() {
 }
 `,
 
-  [`src/app/${plural}/${kebab}-list.tsx`]: `'use client';
+  [`src/app/(app)/${plural}/${kebab}-list.tsx`]: `'use client';
 
 import { useTransition } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button, toast } from '@/components/UiComponents';
-import { delete${pascal}Action } from '@/actions/${kebab}.actions';
+import { delete${pascal}Action } from '@legacy/actions/${kebab}.actions';
 import { formatDate } from '@/lib/format';
 import { t } from '@/lib/t';
-import type { ${pascal}ListItem } from '@/services/${kebab}.service';
+import type { ${pascal}ListItem } from '@legacy/services/${kebab}.service';
 
 export function ${pascal}List({ items }: { items: ${pascal}ListItem[] }) {
   const [isPending, startTransition] = useTransition();
@@ -192,8 +194,8 @@ export function ${pascal}List({ items }: { items: ${pascal}ListItem[] }) {
 `,
 
   [`src/__tests__/services/${kebab}.service.test.ts`]: `import { describe, expect, it } from 'vitest';
-import { prismaMock, resetPrismaMock } from '@/__tests__/helpers/prisma-mock';
-import { create${pascal}, delete${pascal}, list${pascal}s } from '@/services/${kebab}.service';
+import { prismaMock, resetPrismaMock } from '@legacy/__tests__/helpers/prisma-mock';
+import { create${pascal}, delete${pascal}, list${pascal}s } from '@legacy/services/${kebab}.service';
 
 resetPrismaMock();
 
@@ -223,14 +225,14 @@ describe('${kebab}.service', () => {
 };
 
 for (const [rel, content] of Object.entries(files)) {
-  const abs = path.join(root, rel);
+  const abs = path.join(legacyRoot, rel);
   if (fs.existsSync(abs)) {
-    console.log(`skip    ${rel} (exists)`);
+    console.log(`skip    dev/legacy/${rel} (exists)`);
     continue;
   }
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content);
-  console.log(`created ${rel}`);
+  console.log(`created dev/legacy/${rel}`);
 }
 
 // Message keys: inserted before the "Error boundary" block of every dictionary
@@ -287,6 +289,6 @@ Next steps for "${kebab}":
        }
      then: npm run db:migrate -- --name add-${kebab}
   2. ${dictionaries.join(', ')} → translate the '${camel}s.*' placeholders
-  3. src/lib/navigation.ts → add { label: t('${camel}s.title'), href: '/${plural}', icon: ... }
+  3. dev/legacy/src/lib/navigation.ts → add { label: t('${camel}s.title'), href: '/${plural}', icon: ... }
   4. npm run lint:all && npm run test
 `);

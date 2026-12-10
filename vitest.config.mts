@@ -5,11 +5,16 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/__tests__/**/*.test.ts'],
+    include: ['src/__tests__/**/*.test.ts', 'dev/legacy/src/__tests__/**/*.test.ts'],
     setupFiles: ['src/__tests__/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/services/**', 'src/lib/**', 'src/actions/**', 'src/runtime/**'],
+      include: [
+        'src/services/**',
+        'src/lib/**',
+        'src/runtime/**',
+        'dev/legacy/src/{actions,lib,services}/**',
+      ],
       exclude: [
         'src/**/*.d.ts',
         'src/__tests__/**',
@@ -21,6 +26,7 @@ export default defineConfig({
         'src/lib/i18n.ts',
         'src/lib/app-config.ts',
         'src/lib/preferences.ts',
+        'dev/legacy/src/lib/{env,prisma}.ts',
       ],
       reporter: ['text', 'lcov'],
       thresholds: { statements: 60, branches: 55, functions: 60 },
@@ -28,6 +34,9 @@ export default defineConfig({
     testTimeout: 15_000,
   },
   resolve: {
-    alias: { '@': path.resolve(import.meta.dirname, './src') },
+    alias: {
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@legacy': path.resolve(import.meta.dirname, './dev/legacy/src'),
+    },
   },
 });

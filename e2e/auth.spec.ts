@@ -14,6 +14,23 @@ test.describe('authentication', () => {
     await expect(page.getByRole('heading', { name: t('auth.login.title') })).toBeVisible();
   });
 
+  test('the local login fits mobile and desktop in light and dark', async ({ page }) => {
+    const login = page.getByRole('button', { name: t('auth.login.submit') });
+
+    for (const width of [320, 1280]) {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto('/login');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+        await expect(login).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          width,
+        );
+      }
+    }
+  });
+
   test('wrong password shows an error and stays on /login', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel(t('auth.login.username')).fill(ADMIN.username);

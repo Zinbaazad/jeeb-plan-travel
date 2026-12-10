@@ -26,6 +26,9 @@ describe('architecture import boundaries', () => {
     ['src/runtime/database.ts', "import 'server-only';"],
     ['src/worker/index.ts', "import { prisma } from '../lib/prisma';"],
     ['src/worker/index.ts', "import { useState } from 'react';"],
+    ['src/app/page.tsx', "import { loginAction } from '@legacy/actions/auth.actions';"],
+    ['src/runtime/database.ts', "import '../../dev/legacy/seed.ts';"],
+    ['dev/legacy/src/components/form.tsx', "import { getPrisma } from '@legacy/lib/prisma';"],
   ])('rejects private or cross-layer imports in %s', async (filePath, code) => {
     expect(await architectureViolations(filePath, code)).toHaveLength(1);
   });
@@ -43,6 +46,10 @@ describe('architecture import boundaries', () => {
     ['src/worker/index.ts', "import { createPrismaClient } from '@/runtime/database';"],
     ['src/worker/index.ts', "import { logger } from '@/lib/logger';"],
     ['src/instrumentation.ts', "void import('@/runtime/env');"],
+    [
+      'dev/legacy/src/components/form.tsx',
+      "import { loginAction } from '@legacy/actions/auth.actions';",
+    ],
   ])('allows supported imports in %s', async (filePath, code) => {
     expect(await architectureViolations(filePath, code)).toEqual([]);
   });

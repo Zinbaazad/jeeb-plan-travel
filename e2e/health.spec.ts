@@ -59,7 +59,7 @@ test('liveness stays healthy while PostgreSQL cannot answer readiness', async ({
 });
 
 test('security headers are present', async ({ request }) => {
-  const response = await request.get('/login');
+  const response = await request.get('/');
   const headers = response.headers();
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['x-content-type-options']).toBe('nosniff');

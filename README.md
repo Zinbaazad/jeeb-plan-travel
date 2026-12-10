@@ -4,24 +4,30 @@
 
 ## راه‌اندازی محلی
 
-پیش‌نیازها Node.js 24.23.0 مطابق `.nvmrc`، npm 11.21.3 و Docker Compose یا PostgreSQL 17 هستند. در PowerShell و از ریشه پروژه اجرا کنید.
+پیش‌نیازها Node.js 24.23.0 مطابق `.nvmrc`، npm 11.21.3 و PostgreSQL 17 هستند. برای PostgreSQL موجود، `DATABASE_URL` و `MIGRATION_DATABASE_URL` را در `.env` روی دیتابیس توسعه تنظیم کنید. در صورت استفاده از Docker Compose، `npm.cmd run db:up` دیتابیس محلی را روی loopback در دسترس قرار می‌دهد.
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm.cmd ci
 npm.cmd run db:generate
-npm.cmd run db:up
-npm.cmd run db:deploy
-```
-
-برای PostgreSQL محلی، مقدار `DATABASE_URL` در `.env` را تنظیم کنید و از سرویس موجود استفاده کنید. برای ساخت حساب مدیر محلی، `SEED_ADMIN_PASSWORD` را در `.env` وارد کنید و سپس دو دستور زیر را اجرا کنید. اجرای دوباره seed رمز حساب موجود را عوض نمی‌کند.
-
-```powershell
-npm.cmd run db:seed
+npm.cmd run build:worker
+node --env-file-if-exists=.env dist/migrate.js
 npm.cmd run dev -- --hostname 127.0.0.1
 ```
 
-صفحه آغاز در [localhost:3000](http://localhost:3000) و مدیریت کاربران در [مسیر مدیریت](http://localhost:3000/admin/users) است. [آمادگی دیتابیس](http://localhost:3000/api/health) اتصال PostgreSQL را بررسی می‌کند.
+[صفحهٔ آغاز](http://localhost:3000) عمومی است. [آمادگی برنامه](http://localhost:3000/api/health/ready) اتصال PostgreSQL و نسخهٔ جدول‌های برنامه و صف را بررسی می‌کند. مسیر `/admin` از جریان OIDC استفاده می‌کند و پیکربندی ارائه‌دهندهٔ واقعی در انتظار Q-05 است.
+
+### اجرای ابزار مرجع مدیریت کاربران
+
+ابزار محلی `dev/legacy` را با دیتابیس توسعهٔ جداگانه اجرا کنید. در نشست PowerShell این ابزار، `DATABASE_URL` و `MIGRATION_DATABASE_URL` را روی همان دیتابیس و `APP_ENV` را روی `development` تنظیم کنید. برای ساخت حساب محلی، `SEED_ADMIN_PASSWORD` را در محیط همان فرایند قرار دهید.
+
+```powershell
+node --env-file-if-exists=.env dist/migrate.js
+npm.cmd run seed:dev
+npm.cmd run legacy:dev -- --port 3194
+```
+
+[ورود ابزار مرجع](http://localhost:3194/login) روی loopback در دسترس است. اجرای دوبارهٔ seed رمز حساب موجود را عوض نمی‌کند.
 
 ### پشتهٔ کانتینری محلی
 
@@ -59,21 +65,32 @@ npm.cmd run dev -- --hostname 127.0.0.1
 ```powershell
 npm.cmd run lint:all
 npm.cmd run test
+npm.cmd run build:worker
 npm.cmd run build
+npm.cmd run check:product-artifact
+```
+
+برای آزمون یکپارچهٔ صف، مهاجرت و worker، `TEST_DATABASE_URL` را روی دیتابیس آزمایشی PostgreSQL 17 با امکان ساخت نقش و دیتابیس آزمایشی تنظیم کنید و `npm.cmd run test:integration` را اجرا کنید. CI برای این آزمون‌ها دیتابیس `queue_test` را می‌سازد.
+
+برای Playwright، دو دیتابیس آزمایشی جداگانه را مهاجرت دهید و نشانی آن‌ها را در `DATABASE_URL` برای محصول و `LEGACY_DATABASE_URL` برای ابزار مرجع قرار دهید. حساب ورود رمزی فقط در دیتابیس ابزار مرجع ساخته می‌شود. حساب OIDC آزمایشی با دادهٔ همان تست در دیتابیس محصول آماده می‌شود.
+
+```powershell
+$env:APP_ENV = 'test'
+$env:MIGRATION_DATABASE_URL = $env:DATABASE_URL
+node dist/migrate.js
+$env:MIGRATION_DATABASE_URL = $env:LEGACY_DATABASE_URL
+node dist/migrate.js
+$previousDatabase = $env:DATABASE_URL
+$env:DATABASE_URL = $env:LEGACY_DATABASE_URL
+npm.cmd run seed:dev
+$env:DATABASE_URL = $previousDatabase
 npx.cmd playwright install chromium
 npm.cmd run test:e2e
 ```
 
-برای تست مرورگر از دیتابیس محلی جداگانه با migration و حساب مدیر seedشده استفاده کنید. تست مدیریت کاربران در این دیتابیس حساب آزمایشی می‌سازد. Playwright مشخصات حساب مدیر را از `.env` می‌خواند. در اجرای محلی، اگر وب‌اپِ متصل به دیتابیس تست روی `BASE_URL` آماده باشد، Playwright همان سرور را استفاده می‌کند. برای اجرای هم‌زمان دو سرور `next dev`، از checkout جداگانه و پورت متفاوت استفاده کنید. برای اجرای تست با Edge نصب‌شده می‌توانید `PLAYWRIGHT_CHROMIUM_CHANNEL=msedge` را تنظیم کنید.
+مقدار `SEED_ADMIN_PASSWORD` را برای دیتابیس آزمایشی تنظیم کنید تا seed و تست از همان حساب استفاده کنند. Playwright صادرکنندهٔ OIDC آزمایشی را روی loopback اجرا می‌کند. پروژه‌های `guest`، `admin`، `local-auth` و `local` مرورگر و دادهٔ مربوط به هر مسیر را بررسی می‌کنند.
 
-برای آزمون یکپارچهٔ صف، مهاجرت و worker، `TEST_DATABASE_URL` را روی یک دیتابیس آزمایشی PostgreSQL 17 با امکان ساخت نقش و دیتابیس آزمایشی تنظیم کنید و فرمان‌های زیر را اجرا کنید. در CI دیتابیس جداگانهٔ `queue_test` ساخته می‌شود.
-
-```powershell
-npm.cmd run build:worker
-npm.cmd run test:integration
-```
-
-فرمان یک‌باراجرای `node dist/migrate.js` تنظیمات اتصال را از `MIGRATION_DATABASE_URL` می‌گیرد. پس از مهاجرت، worker با `node dist/worker.js` و `DATABASE_URL` مخصوص نقش worker اجرا می‌شود. در محیط اجرا مقادیر اتصال را از تنظیمات محرمانهٔ همان فرایند تزریق کنید. [تصمیم مهاجرت و توقف worker](docs/decisions/012-worker-and-release-migration.md)
+فرمان یک‌باراجرای `node dist/migrate.js` تنظیمات اتصال را از `MIGRATION_DATABASE_URL` می‌گیرد. پس از مهاجرت، worker با `node dist/worker.js` و `DATABASE_URL` مخصوص نقش worker اجرا می‌شود. مقادیر اتصال را در محیط همان فرایند تزریق کنید. [تصمیم مهاجرت و توقف worker](docs/decisions/012-worker-and-release-migration.md)
 
 ### بررسی مبنای Linux در CI
 
