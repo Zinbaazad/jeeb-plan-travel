@@ -1,7 +1,9 @@
 import { once } from 'node:events';
+import { hostname } from 'node:os';
 import { PgBoss, type Db } from 'pg-boss';
 import { loadWorkerEnv, RuntimeEnvError } from '@/runtime/env';
 import { createPostgresPool } from '@/runtime/pg';
+import { startHeartbeat } from '@/worker/heartbeat';
 
 const GRACEFUL_STOP_MS = 10_000;
 const SHUTDOWN_LIMIT_MS = GRACEFUL_STOP_MS + 5_000;
@@ -21,13 +23,13 @@ export function createWorker(db: Db): PgBoss {
 export async function runWorker(
   boss: Pick<PgBoss, 'start' | 'stop'>,
   signal: AbortSignal,
-  onStarted: () => void,
+  onStarted: () => void | Promise<void>,
 ): Promise<void> {
   if (signal.aborted) return;
 
   try {
     await boss.start();
-    if (!signal.aborted) onStarted();
+    if (!signal.aborted) await onStarted();
     if (!signal.aborted) await once(signal, 'abort');
   } finally {
     await boss.stop({ graceful: true, timeout: GRACEFUL_STOP_MS });
@@ -35,9 +37,11 @@ export async function runWorker(
 }
 
 async function main(): Promise<void> {
-  const pool = createPostgresPool(loadWorkerEnv());
+  const config = loadWorkerEnv();
+  const pool = createPostgresPool(config);
   pool.on('error', () => console.error(JSON.stringify({ error_code: 'WORKER_DB_ERROR' })));
   const shutdown = new AbortController();
+  let stopHeartbeat: (() => Promise<void>) | undefined;
   let deadline: NodeJS.Timeout | undefined;
   const requestShutdown = () => {
     if (shutdown.signal.aborted) return;
@@ -53,16 +57,26 @@ async function main(): Promise<void> {
   try {
     const boss = createWorker({ executeSql: (text, values) => pool.query(text, values) });
     boss.on('error', () => console.error(JSON.stringify({ error_code: 'WORKER_QUEUE_ERROR' })));
-    await runWorker(boss, shutdown.signal, () => {
-      console.log(JSON.stringify({ event: 'worker_started' }));
+    await runWorker(boss, shutdown.signal, async () => {
+      stopHeartbeat = await startHeartbeat(
+        pool,
+        config.databaseUrl,
+        config.replicaId ?? hostname(),
+        () => console.error(JSON.stringify({ error_code: 'WORKER_HEARTBEAT_ERROR' })),
+      );
+      if (!shutdown.signal.aborted) console.log(JSON.stringify({ event: 'worker_started' }));
     });
   } finally {
     try {
-      await pool.end();
+      await stopHeartbeat?.();
     } finally {
-      clearTimeout(deadline);
-      process.off('SIGTERM', requestShutdown);
-      process.off('SIGINT', requestShutdown);
+      try {
+        await pool.end();
+      } finally {
+        clearTimeout(deadline);
+        process.off('SIGTERM', requestShutdown);
+        process.off('SIGINT', requestShutdown);
+      }
     }
   }
   console.log(JSON.stringify({ event: 'worker_stopped' }));

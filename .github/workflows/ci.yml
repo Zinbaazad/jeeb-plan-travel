@@ -104,7 +104,11 @@ jobs:
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres queue_test
           npm run test:integration
       - run: npx playwright install --with-deps chromium
-      - run: npm run db:deploy
+      - name: Migrate the browser fixture
+        run: node dist/migrate.js
+        env:
+          APP_ENV: test
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app?schema=public
       - run: npm run db:seed
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

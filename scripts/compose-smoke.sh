@@ -36,7 +36,7 @@ verify_targets() {
 verify_ready() {
   local attempt html css_path css font_path id role service worker_log
   curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 \
-    "$origin/api/health" | grep -F '"status":"healthy"'
+    "$origin/api/health/ready" | grep -F '"status":"healthy"'
   html="$(curl -fsS "$origin/")"
   css_path="$(printf '%s' "$html" | grep -oE '/_next/static/[^" <]+[.]css' | sed -n '1p')"
   css="$(curl -fsS "$origin$css_path")"
