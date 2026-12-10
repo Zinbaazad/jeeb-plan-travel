@@ -4,24 +4,11 @@ import { getWebEnv } from '@/lib/env';
 import { HttpError } from '@/lib/http';
 import { enforceNetworkRateLimit } from '@/lib/network-identity';
 import { getPrisma } from '@/lib/prisma';
+import { productCookiePolicy } from '@/lib/session-cookie';
 import { createGuestSession, findActiveGuestSession } from '@/services/session/guest';
 
-export function guestCookiePolicy(
-  config: Pick<ReturnType<typeof getWebEnv>, 'appEnv' | 'appOrigin'>,
-) {
-  const origin = new URL(config.appOrigin);
-  const localHttp =
-    (config.appEnv === 'development' || config.appEnv === 'test') &&
-    origin.protocol === 'http:' &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
-
-  return {
-    name: localHttp ? 'jibplan_guest_dev' : '__Host-jibplan_guest',
-    secure: !localHttp,
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    path: '/',
-  };
+export function guestCookiePolicy(config: Parameters<typeof productCookiePolicy>[1]) {
+  return productCookiePolicy('guest', config);
 }
 
 export async function requireGuestSession() {
