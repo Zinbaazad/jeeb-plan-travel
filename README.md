@@ -23,6 +23,18 @@ npm.cmd run dev -- --hostname 127.0.0.1
 
 صفحه آغاز در [localhost:3000](http://localhost:3000) و مدیریت کاربران در [مسیر مدیریت](http://localhost:3000/admin/users) است. [آمادگی دیتابیس](http://localhost:3000/api/health) اتصال PostgreSQL را بررسی می‌کند.
 
+### پشتهٔ کانتینری محلی
+
+روی محیطی که Docker Compose دارد، این فرمان‌ها وب و worker محلی را از دو هدف Dockerfile می‌سازند و اجرا می‌کنند.
+
+```bash
+docker compose config -q
+docker compose up --build -d
+curl -fsS http://localhost:3000/api/health
+```
+
+سرویس `migrate` پس از آماده‌شدن PostgreSQL اجرا می‌شود. پس از موفقیت آن، وب و worker با نقش‌های جداگانهٔ دیتابیس بالا می‌آیند. Compose وب را روی `127.0.0.1:3000` منتشر می‌کند. فرمان `npm run db:up` برای اجرای `npm run dev`، تنها PostgreSQL را روی `127.0.0.1:5432` در دسترس می‌گذارد.
+
 ### اجرای دوباره نصب پرتابل ویندوز
 
 در محیطی که با نسخه پرتابل آماده شده، این دستورات PostgreSQL موجود را در صورت نیاز شروع می‌کنند و وب‌اپ را اجرا می‌کنند.
@@ -65,7 +77,7 @@ npm.cmd run test:integration
 
 ### بررسی مبنای Linux در CI
 
-گردش‌کار CI روی `ubuntu-latest` نصب تمیز از lockfile، تولید Prisma، بررسی کیفیت و build وب و worker را بدون اعتبارنامهٔ زمان اجرا انجام می‌دهد. گزارش آن نسخهٔ Node و npm، ABI و وابستگی‌های نصب‌شده را ثبت می‌کند. تست مرورگر روی سرویس PostgreSQL 17 با اجرای migration پایه انجام می‌شود. کار Docker نیز digest ایمیج پایهٔ Debian slim را ثبت می‌کند و مرحلهٔ build وب را در شبکهٔ ایزوله اجرا می‌کند. [شواهد و وضعیت بررسی](docs/runbooks/staging-evidence.md)
+گردش‌کار CI روی `ubuntu-latest` نصب تمیز از lockfile، تولید Prisma، بررسی کیفیت و build وب و worker را بدون اعتبارنامهٔ زمان اجرا انجام می‌دهد. گزارش آن نسخهٔ Node و npm، ABI و وابستگی‌های نصب‌شده را ثبت می‌کند. تست مرورگر روی سرویس PostgreSQL 17 با اجرای migration پایه انجام می‌شود. کار Docker دو هدف را با digest پایهٔ Debian slim می‌سازد و اجرای Compose را روی دیتابیس خالی، دیتابیس نسخهٔ پایه و شکست migration بررسی می‌کند. [شواهد و وضعیت بررسی](docs/runbooks/staging-evidence.md)
 
 ## مستندات توسعه
 

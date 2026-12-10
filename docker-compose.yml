@@ -1,40 +1,67 @@
-# Local stack. `npm run db:up` starts only Postgres for `npm run dev`;
-# `docker compose up --build` runs the whole thing the way production does.
+# Local fixture stack. The DB-only override publishes PostgreSQL on loopback.
+x-worker-image: &worker-image
+  image: ${JEEB_WORKER_IMAGE:-jibplan-worker:dev}
+  build:
+    context: .
+    target: worker
+  pull_policy: never
+
 services:
   db:
     image: postgres:17-alpine
-    container_name: 'jeeb-plan-db'
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: app
-    ports:
-      - '127.0.0.1:5432:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d app']
-      interval: 5s
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
       timeout: 3s
-      retries: 10
+      retries: 15
 
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: 'jeeb-plan'
-    restart: unless-stopped
-    ports:
-      - '127.0.0.1:3000:3000'
-    env_file:
-      - .env
+  migrate:
+    <<: *worker-image
+    restart: 'no'
+    command: ['node', 'compose-migrate.mjs']
     environment:
-      # Inside the compose network the database host is the service name.
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/app?schema=public
+      APP_ENV: development
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@db:5432/app?schema=public
+    volumes:
+      - ./scripts/compose-migrate.mjs:/app/compose-migrate.mjs:ro
     depends_on:
       db:
         condition: service_healthy
+
+  web:
+    image: ${JEEB_WEB_IMAGE:-jibplan-web:dev}
+    build:
+      context: .
+      target: web
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${JEEB_WEB_PORT:-3000}:3000'
+    environment:
+      APP_ENV: development
+      APP_ORIGIN: http://localhost:${JEEB_WEB_PORT:-3000}
+      DATABASE_URL: postgresql://jeeb_local_web:jeeb_local_web@db:5432/app?schema=public
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *worker-image
+    restart: unless-stopped
+    stop_grace_period: 20s
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql://jeeb_local_worker:jeeb_local_worker@db:5432/app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   db-data:
