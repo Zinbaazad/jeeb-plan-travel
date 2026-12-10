@@ -83,3 +83,12 @@ model SessionSettings {
 
   @@map("session_settings")
 }
+
+model RequestLimit {
+  bucketKey String   @id @map("bucket_key") @db.VarChar(64)
+  used      Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("request_limits")
+}

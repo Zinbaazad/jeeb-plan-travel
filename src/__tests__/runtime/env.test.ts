@@ -138,3 +138,32 @@ describe('role-specific runtime environment', () => {
     );
   });
 });
+
+it('requires a separate web rate-limit secret in deployed mode', () => {
+  const input = {
+    APP_ENV: 'staging',
+    APP_ORIGIN: 'https://stage.example.invalid',
+    DATABASE_URL: databaseUrl,
+  };
+  expect(() => loadWebEnv(input)).toThrow(/RATE_LIMIT_SECRET/);
+  const RATE_LIMIT_SECRET = 'r'.repeat(43);
+  const TRUSTED_INGRESS_TOKEN = 'p'.repeat(43);
+  expect(loadWebEnv({ ...input, RATE_LIMIT_SECRET, TRUSTED_INGRESS_TOKEN })).toMatchObject({
+    rateLimitSecret: RATE_LIMIT_SECRET,
+    trustedIngressToken: TRUSTED_INGRESS_TOKEN,
+  });
+  const invalid = { ...input, RATE_LIMIT_SECRET, TRUSTED_INGRESS_TOKEN: RATE_LIMIT_SECRET };
+  expect(() => loadWebEnv(invalid)).toThrow(/TRUSTED_INGRESS_TOKEN/);
+  expect(() => loadWebEnv(invalid)).not.toThrow(new RegExp(RATE_LIMIT_SECRET));
+});
+
+it('confines the uncredentialed shared quota to loopback dev and test', () => {
+  const input = { DATABASE_URL: databaseUrl, APP_ENV: 'test' };
+  expect(loadWebEnv(input).rateLimitSecret).toBeTruthy();
+  expect(() => loadWebEnv({ ...input, APP_ORIGIN: 'https://external.example.invalid' })).toThrow(
+    /RATE_LIMIT_SECRET/,
+  );
+  expect(() => loadWebEnv({ ...input, TRUSTED_INGRESS_TOKEN: 'p'.repeat(43) })).toThrow(
+    /RATE_LIMIT_SECRET/,
+  );
+});

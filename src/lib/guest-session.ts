@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { getWebEnv } from '@/lib/env';
 import { HttpError } from '@/lib/http';
+import { enforceNetworkRateLimit } from '@/lib/network-identity';
 import { getPrisma } from '@/lib/prisma';
 import { createGuestSession, findActiveGuestSession } from '@/services/session/guest';
 
@@ -31,7 +32,7 @@ export async function requireGuestSession() {
   return principal;
 }
 
-export async function establishGuestSession() {
+export async function establishGuestSession(headers: Headers) {
   const policy = guestCookiePolicy(getWebEnv());
   const store = await cookies();
   const supplied = store.get(policy.name);
@@ -43,6 +44,11 @@ export async function establishGuestSession() {
     throw new HttpError('SESSION_REQUIRED');
   }
 
+  await enforceNetworkRateLimit(headers, {
+    purpose: 'guest-create',
+    limit: 12,
+    windowSeconds: 600,
+  });
   const created = await createGuestSession(db);
   store.set({ ...policy, value: created.credential, expires: created.absoluteExpiresAt });
 }
