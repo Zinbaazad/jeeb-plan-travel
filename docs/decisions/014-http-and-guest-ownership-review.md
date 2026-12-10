@@ -1,0 +1,7 @@
+# 014 · HTTP and guest ownership checkpoint
+
+The T-005 and T-006 diff follows the Foundation target tree. `POST /api/session` delegates through the shared HTTP boundary and the server-only cookie helper. The guest service accepts a database interface and runs in plain Node. The browser bootstrap shares a pending request and obtains its credential through the HTTP-only cookie. [Architecture rules](../../scripts/architecture-imports.mjs)
+
+`requireGuestSession` resolves the credential before an operation reads owner data. `requireGuestOwnership` maps a mismatched session to `404`. The additive migration creates the stable Tehran home row, the guest and settings relations and the hash constraint. Idle activity is monotonic. The 30-day idle and 90-day absolute bounds follow the kickoff policy. The HTTP loopback development and test modes use `jibplan_guest_dev`. Deployed settings use the secure `__Host-jibplan_guest` cookie. [Guest service](../../src/services/session/guest.ts) · [Kickoff decision](009-phase-0-kickoff.md)
+
+The local structure check covered ESLint, TypeScript, unit tests and schema parity on a newly migrated PostgreSQL 17.12 fixture. PostgreSQL integration exercised credential hashing, restored ownership, expiry and revocation. Playwright exercised cookie-free browsing, browser restart, origin rejection and the shared bootstrap request. [T-006 verification](../status.md#t-006-guest-identity)
