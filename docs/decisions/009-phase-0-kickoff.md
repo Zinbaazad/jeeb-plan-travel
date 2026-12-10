@@ -18,3 +18,5 @@ The product owner confirmed these decisions on 2026-12-04. The [implementation p
 The owner approved publishing the reviewed baseline to the empty `main` branch, then asked to prioritize the localhost preview. The Linux CI proof remains the T-001 acceptance gate.
 
 The [staging evidence register](../runbooks/staging-evidence.md) tracks remaining live approvals and proofs.
+
+The owner later delegated routine task acceptance, merges and phase-exit verification. [Delegated acceptance decision](013-delegated-task-acceptance.md)

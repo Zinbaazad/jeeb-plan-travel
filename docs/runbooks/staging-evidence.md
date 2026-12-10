@@ -1,6 +1,6 @@
 # Staging evidence
 
-The product owner confirmed the development configuration on 2026-12-04. The owner approves phase exits and live-gate evidence. GitHub Actions is the Linux verification environment for T-001. [Kickoff decision](../decisions/009-phase-0-kickoff.md)
+The product owner confirmed the development configuration on 2026-12-04. GitHub Actions is the Linux verification environment. Routine task acceptance and phase-exit verification follow the delegated workflow. The live gates below have their own owners and evidence. [Kickoff decision](../decisions/009-phase-0-kickoff.md) · [Delegated acceptance](../decisions/013-delegated-task-acceptance.md)
 
 ## Live gates
 
