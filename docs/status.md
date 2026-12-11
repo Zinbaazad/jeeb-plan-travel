@@ -1,10 +1,10 @@
 # Jeeb Plan implementation status
 
-Phase 0 is in progress. Accepted plan tasks **11 of 65**. The latest merge on `main` is T-008 at `c0f3e60`.
+Phase 0 is in progress. Accepted plan tasks **12 of 65**. The latest merge on `main` is T-013 at `6e49ae9`.
 
 ## Active Foundation tasks
 
-T-013 is active. The identity and audit schema in T-008 is on `main`. T-012 follows the local OIDC and legacy build checks. The product and legacy browser fixtures use separate PostgreSQL 17 databases.
+T-012 is active. T-013 has passed the Linux PR gate and merged. The remaining Foundation CI gate verifies restart persistence and checks the phase-exit traceability. The product and legacy browser fixtures use separate PostgreSQL 17 databases.
 
 The owner delegated routine task acceptance and merges. Verified task gates and post-merge CI are the basis for advancing work. [Delegated acceptance decision](decisions/013-delegated-task-acceptance.md)
 
@@ -58,9 +58,25 @@ The immediate T-011 baseline also upgraded on PostgreSQL 17.12. The migrator app
 4. Verify that clean product routes, action registrations and artifacts exclude password login and Users.
 5. Run the separate legacy regression and product Playwright tests on PostgreSQL 17 and Linux.
 
-Next tasks are T-013, T-012 and T-101. T-012 live staging remains pending Q-01 and Q-05.
-
 **Verified locally.** The product web and worker built without runtime credentials. The separate local reference built with both password routes. The artifact scanner and its three regression cases passed. Vitest passed 266 unit tests. Integration passed 28 cases with one POSIX-only shutdown case for Linux. All 36 Playwright cases passed in 42.5 seconds on fresh, separate PostgreSQL 17 databases, including 320px and desktop sizes and both themes. The admin tests cover fake MFA, bad state, replay, logout, removed roles and guest and legacy credential isolation. Q-05 production IdP and MFA are still live-pending. [OIDC and legacy build decision](decisions/019-admin-oidc-and-local-reference.md)
+
+**Merged.** Linux CI passed on `48aa285` and on `main`, including the product image's legacy 404 checks, the built local reference and fake issuer Playwright projects. The published branch fixes the Playwright launch directory and excludes test-only sources from the Docker context. [T-013 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/12) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48765820229)
+
+### T-012 Foundation CI and staging evidence
+
+1. Reuse the two product image targets, PostgreSQL 17 integration and the isolated guest, admin and local browser projects.
+2. Queue a versioned test job through a disposable migrator fixture and keep the handler outside the product images.
+3. Use the clean Compose stack to verify persisted guest, queue and worker state across web and worker restart.
+4. Verify the same job completes once in the worker image using the worker database role and PostgreSQL state.
+5. Record the full regression and map the 36 acceptance criteria to verified or pending evidence. Keep Q-01 and Q-05 live staging proof open.
+
+The separate fixture exercised the bundled worker and durable job on PostgreSQL 17.12. The phase review found that readiness had checked only two migrations, so its current release list now requires all five and still accepts later additive migrations. Ten focused readiness tests passed. The full Linux Compose restart gate is pending.
+
+Local lint, RTL, type and format checks passed. Coverage passed 267 unit tests. PostgreSQL integration passed 28 cases in 42.08 seconds on the serial retry, with one POSIX-only case for Linux. The retry kept the test timeouts and cases unchanged after concurrent fixture provisioning timed out on Windows.
+
+The clean product web, worker, migrator and separate local reference builds passed. The product artifact check passed and all 36 Playwright cases passed in 1.3 minutes against the built apps and fresh PostgreSQL 17 databases. Linux CI is the remaining local task acceptance gate.
+
+After T-012, the next three tasks are T-101, T-102 and T-103. Q-01 and Q-05 remain live launch blockers. [Acceptance matrix](acceptance-matrix.md)
 
 ## Phase 0 · T-005 shared HTTP boundary
 

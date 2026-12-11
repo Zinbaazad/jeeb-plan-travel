@@ -64,4 +64,6 @@ On 2026-12-10, T-008 Linux CI verified the admin allowlist, revocation, session 
 
 On 2026-12-11, T-013 local verification used an isolated fake issuer and separate product and legacy PostgreSQL databases. The signed callback required the fixture MFA assurance claim and a current allowlist role. Browser tests verified bad state, replay, revoked roles, logout and denied guest and legacy credentials. The clean product artifact check and 36 browser cases passed. Live issuer enrollment, the exact staging callback, real MFA and revocation remain pending Q-05 and depend on access to the Q-01 staging environment. [OIDC and local reference decision](../decisions/019-admin-oidc-and-local-reference.md)
 
+The T-013 merge at `6e49ae9` passed the Linux jobs for app and worker images, PostgreSQL and all browser projects. The actual web image served the old password and Users URLs as 404 without a redirect, with and without a legacy cookie. T-012 adds the persisted guest, heartbeat and fixture job checks after restarting both containers. [T-013 main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48765820229)
+
 T-003 GitHub Actions passed quality, end-to-end and Docker checks for commit `76674ba`, including the PostgreSQL 17 queue proof and Playwright suite. [T-003 CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47889454100)

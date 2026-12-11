@@ -3,7 +3,14 @@ import { getWebEnv } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { createPostgresPool, quotedApplicationSchema } from '@/runtime/pg';
 
-const REQUIRED_APP_MIGRATIONS = ['0001_init', '0003_worker_heartbeat'];
+// The running release depends on these migrations. Later additive migrations are compatible.
+const REQUIRED_APP_MIGRATIONS = [
+  '0001_init',
+  '0002_guest_identity',
+  '0003_worker_heartbeat',
+  '0004_request_limits',
+  '0005_admin_identity',
+];
 const QUEUE_SCHEMA_VERSION = 48; // pg-boss 12.40.1, recorded in ADR 010
 const CONNECTION_TIMEOUT_MS = 750;
 const QUERY_TIMEOUT_MS = 750;

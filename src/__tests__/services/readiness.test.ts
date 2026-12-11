@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isReadySchema } from '@/services/ops/readiness';
 
-const required = ['0001_init', '0003_worker_heartbeat'];
+const required = [
+  '0001_init',
+  '0002_guest_identity',
+  '0003_worker_heartbeat',
+  '0004_request_limits',
+  '0005_admin_identity',
+];
 
 describe('readiness schema compatibility', () => {
   it('accepts the minimum app schema and the pinned queue schema', () => {
@@ -9,13 +15,17 @@ describe('readiness schema compatibility', () => {
   });
 
   it('accepts later additive app migrations regardless of ordering', () => {
-    expect(isReadySchema(['0004_additive', ...required, '0002_guest_identity'], 48)).toBe(true);
+    expect(isReadySchema(['0006_additive', ...required.toReversed()], 48)).toBe(true);
   });
 
-  it.each([[], ['0001_init'], ['0003_worker_heartbeat'], ['0004_additive']])(
-    'rejects incomplete application migration history %j',
-    (...migrations) => expect(isReadySchema(migrations, 48)).toBe(false),
-  );
+  it.each(required)('rejects a deployment missing %s', (missing) => {
+    expect(
+      isReadySchema(
+        required.filter((migration) => migration !== missing),
+        48,
+      ),
+    ).toBe(false);
+  });
 
   it.each([null, 47, 49])('rejects incompatible queue schema %s', (version) => {
     expect(isReadySchema(required, version)).toBe(false);
