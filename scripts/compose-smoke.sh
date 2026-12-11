@@ -4,7 +4,7 @@ set -euo pipefail
 : "${JEEB_WEB_IMAGE:?Set JEEB_WEB_IMAGE to the built web target}"
 : "${JEEB_WORKER_IMAGE:?Set JEEB_WORKER_IMAGE to the built worker target}"
 export JEEB_WEB_PORT=33010
-readonly project_prefix="jeeb-t010-$$-$RANDOM"
+readonly project_prefix="jeeb-t012-$$-$RANDOM"
 readonly origin="http://127.0.0.1:$JEEB_WEB_PORT"
 
 compose() {
@@ -101,6 +101,56 @@ VALUES ('compose-baseline', 'compose-baseline', 'fixture-hash', 'Fixture', now()
 SQL
 }
 
+verify_restart() (
+  local jar guest_id replica_id enqueue_result job_id work_id attempt heartbeat
+  local web_before worker_before web_after worker_after
+  jar="$(mktemp)"
+  trap 'rm -f -- "$jar"' EXIT
+
+  test "$(curl --fail --silent --show-error --max-time 5 --output /dev/null --write-out '%{http_code}' \
+    --request POST --header "Origin: http://localhost:$JEEB_WEB_PORT" --cookie-jar "$jar" \
+    "$origin/api/session")" = 204
+  grep -Fq 'jibplan_guest_dev' "$jar"
+  guest_id="$(sql -Atc 'SELECT id FROM public.guest_sessions')"
+  test -n "$guest_id"
+  test "$(sql -Atc 'SELECT count(*) FROM public.guest_sessions')" = 1
+  replica_id="$(sql -Atc 'SELECT replica_id FROM public.worker_heartbeat')"
+  test -n "$replica_id"
+
+  enqueue_result="$(compose run --rm --no-deps -T -e JEEB_SMOKE_MODE=enqueue migrate \
+    node --input-type=module < tests/fixtures/foundation-queue.mjs)"
+  read -r job_id work_id <<< "$enqueue_result"
+  [[ "$job_id" =~ ^[0-9a-f-]{36}$ && "$work_id" =~ ^[0-9a-f-]{36}$ ]]
+
+  web_before="$(docker inspect -f '{{.State.StartedAt}}' "$(compose ps -q web)")"
+  worker_before="$(docker inspect -f '{{.State.StartedAt}}' "$(compose ps -q worker)")"
+  compose restart web worker
+  web_after="$(docker inspect -f '{{.State.StartedAt}}' "$(compose ps -q web)")"
+  worker_after="$(docker inspect -f '{{.State.StartedAt}}' "$(compose ps -q worker)")"
+  test "$web_before" != "$web_after"
+  test "$worker_before" != "$worker_after"
+
+  curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 \
+    --output /dev/null "$origin/api/health/ready"
+  test "$(curl --fail --silent --show-error --max-time 5 --output /dev/null --write-out '%{http_code}' \
+    --request POST --header "Origin: http://localhost:$JEEB_WEB_PORT" --cookie "$jar" \
+    "$origin/api/session")" = 204
+  test "$(sql -Atc 'SELECT id FROM public.guest_sessions')" = "$guest_id"
+
+  for attempt in {1..15}; do
+    heartbeat="$(sql -Atc "SELECT count(*) = 1 AND min(last_seen_at) >= '$worker_after'::timestamptz FROM public.worker_heartbeat")"
+    [[ "$heartbeat" == t ]] && break
+    sleep 1
+  done
+  test "$heartbeat" = t
+  test "$(sql -Atc 'SELECT replica_id FROM public.worker_heartbeat')" = "$replica_id"
+
+  compose run --rm --no-deps -T -e JEEB_SMOKE_MODE=consume \
+    -e "JEEB_SMOKE_JOB_ID=$job_id" -e "JEEB_SMOKE_WORK_ID=$work_id" worker \
+    node --input-type=module < tests/fixtures/foundation-queue.mjs
+  printf '%s\n' 'Foundation restart preserved the guest session, worker heartbeat and fixture job.'
+)
+
 run_case() (
   local case_name="$1" project="$project_prefix-$1" id
   trap 'status=$?; if ((status)); then compose ps --all || true; compose logs --no-color || true; fi; compose down --volumes --remove-orphans; exit "$status"' EXIT
@@ -112,6 +162,7 @@ run_case() (
       compose up -d --no-build
       verify_ready
       test "$(sql -Atc 'SELECT count(*) FROM public.users')" = 0
+      verify_restart
       ;;
     upgrade)
       restore_baseline
