@@ -1,12 +1,5 @@
 import type { loadWebEnv } from '@/runtime/env';
 
-/**
- * Session cookie contract shared by the proxy (edge-safe, no server-only
- * imports) and the auth library. Keep this file free of Node/Prisma imports.
- */
-
-export const SESSION_COOKIE = 'session';
-
 export function productCookiePolicy(
   kind: 'guest' | 'admin',
   config: Pick<ReturnType<typeof loadWebEnv>, 'appEnv' | 'appOrigin'>,
@@ -23,15 +16,5 @@ export function productCookiePolicy(
     httpOnly: true,
     sameSite: 'lax' as const,
     path: '/',
-  };
-}
-
-export function sessionCookieOptions(expiresAt: Date) {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
-    path: '/',
-    expires: expiresAt,
   };
 }

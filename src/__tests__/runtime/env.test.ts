@@ -4,6 +4,13 @@ import { loadMigrationEnv, loadWebEnv, loadWorkerEnv } from '@/runtime/env';
 
 const databaseUrl = 'postgresql://test:test@db.example.invalid/app';
 const migrationUrl = 'postgresql://migrator:test@db.example.invalid/app';
+const oidcFixture = {
+  ADMIN_OIDC_ISSUER: 'https://id.example.invalid/tenant',
+  ADMIN_OIDC_CLIENT_ID: 'admin-fixture',
+  ADMIN_OIDC_CLIENT_SECRET: 'test-fixture-client-secret',
+  ADMIN_SESSION_SECRET: 'o'.repeat(43),
+  ADMIN_OIDC_REQUIRED_ACR: 'fixture-mfa',
+};
 
 describe('role-specific runtime environment', () => {
   it('reads web settings and normalizes a complete origin', () => {
@@ -148,7 +155,9 @@ it('requires a separate web rate-limit secret in deployed mode', () => {
   expect(() => loadWebEnv(input)).toThrow(/RATE_LIMIT_SECRET/);
   const RATE_LIMIT_SECRET = 'r'.repeat(43);
   const TRUSTED_INGRESS_TOKEN = 'p'.repeat(43);
-  expect(loadWebEnv({ ...input, RATE_LIMIT_SECRET, TRUSTED_INGRESS_TOKEN })).toMatchObject({
+  expect(
+    loadWebEnv({ ...input, ...oidcFixture, RATE_LIMIT_SECRET, TRUSTED_INGRESS_TOKEN }),
+  ).toMatchObject({
     rateLimitSecret: RATE_LIMIT_SECRET,
     trustedIngressToken: TRUSTED_INGRESS_TOKEN,
   });
@@ -165,5 +174,38 @@ it('confines the uncredentialed shared quota to loopback dev and test', () => {
   );
   expect(() => loadWebEnv({ ...input, TRUSTED_INGRESS_TOKEN: 'p'.repeat(43) })).toThrow(
     /RATE_LIMIT_SECRET/,
+  );
+});
+
+it('requires the complete OIDC tuple in staging and production', () => {
+  const input = {
+    APP_ENV: 'staging',
+    APP_ORIGIN: 'https://stage.example.invalid',
+    DATABASE_URL: databaseUrl,
+    RATE_LIMIT_SECRET: 'r'.repeat(43),
+  };
+  expect(() => loadWebEnv(input)).toThrow(/ADMIN_OIDC_ISSUER.*ADMIN_SESSION_SECRET/);
+  expect(loadWebEnv({ ...input, ...oidcFixture }).adminOidc).toMatchObject({
+    issuer: oidcFixture.ADMIN_OIDC_ISSUER,
+    callback: 'https://stage.example.invalid/api/admin/auth/callback',
+    allowHttp: false,
+  });
+  const insecure = { ...input, ...oidcFixture, ADMIN_OIDC_ISSUER: 'http://127.0.0.1:3193' };
+  expect(() => loadWebEnv(insecure)).toThrow(/ADMIN_OIDC_ISSUER/);
+});
+
+it('allows fake HTTP OIDC only on loopback in an explicit local app mode', () => {
+  const input = {
+    ...oidcFixture,
+    APP_ENV: 'test',
+    DATABASE_URL: databaseUrl,
+    ADMIN_OIDC_ISSUER: 'http://127.0.0.1:3193',
+  };
+  expect(loadWebEnv(input).adminOidc?.allowHttp).toBe(true);
+  expect(() => loadWebEnv({ ...input, ADMIN_OIDC_ISSUER: 'http://id.example.invalid' })).toThrow(
+    /ADMIN_OIDC_ISSUER/,
+  );
+  expect(() => loadWebEnv({ ...input, ADMIN_OIDC_CLIENT_SECRET: '' })).toThrow(
+    /ADMIN_OIDC_CLIENT_SECRET/,
   );
 });

@@ -1,10 +1,10 @@
 # Jeeb Plan implementation status
 
-Phase 0 is in progress. Accepted plan tasks **6 of 65**. The latest merge on `main` is T-009 at `ecadb83`.
+Phase 0 is in progress. Accepted plan tasks **11 of 65**. The latest merge on `main` is T-008 at `c0f3e60`.
 
 ## Active Foundation tasks
 
-T-006 uses the accepted T-004 and T-005 boundaries. T-010 and T-011 use the accepted T-009 worker and migrator. All three are in progress on separate branches from `ecadb83`.
+T-013 is active. The identity and audit schema in T-008 is on `main`. T-012 follows the local OIDC and legacy build checks. The product and legacy browser fixtures use separate PostgreSQL 17 databases.
 
 The owner delegated routine task acceptance and merges. Verified task gates and post-merge CI are the basis for advancing work. [Delegated acceptance decision](decisions/013-delegated-task-acceptance.md)
 
@@ -16,7 +16,7 @@ The owner delegated routine task acceptance and merges. Verified task gates and 
 4. Share a single pending bootstrap request in the browser and verify reuse across reloads.
 5. Review the HTTP, service and ownership boundaries at the T-005/T-006 checkpoint.
 
-**Verified locally.** `npm run lint:all` passed. Coverage ran 231 unit tests and the web build passed without runtime credentials. The fresh PostgreSQL 17.12 migration matched the Prisma schema. Full local integration passed 12 tests, with the POSIX `SIGTERM` fixture scheduled on Linux. All 28 Playwright tests passed, including anonymous browsing, new and recovered sessions, origin rejection and shared bootstrap. Linux CI is pending. [HTTP and ownership checkpoint](decisions/014-http-and-guest-ownership-review.md)
+**Merged.** `npm run lint:all` passed. Coverage ran 231 unit tests and the web build passed without runtime credentials. The fresh PostgreSQL 17.12 migration matched the Prisma schema. Full local integration passed 12 tests, with the POSIX `SIGTERM` fixture verified on Linux. All 28 local Playwright tests passed, including anonymous browsing, new and recovered sessions, origin rejection and shared bootstrap. All three PR CI jobs passed. [HTTP and ownership checkpoint](decisions/014-http-and-guest-ownership-review.md) · [PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/7) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48566506216)
 
 ### T-010 images and Compose
 
@@ -25,6 +25,8 @@ The owner delegated routine task acceptance and merges. Verified task gates and 
 3. Run Compose migration after PostgreSQL readiness and verify startup ordering and failed-migration behavior.
 4. Verify empty and upgraded PostgreSQL, the developer DB-only workflow and public port exposure on Linux CI.
 5. Check role separation and image boundaries at the T-009/T-010 checkpoint.
+
+**Merged.** The Linux two-target and Compose gate passed on the PR and on `main`, including clean, baseline upgrade and failed-migration cases, assets, port bindings and runtime role restrictions. Local lint, build and 221 unit tests passed. [Image checkpoint](decisions/015-worker-and-image-boundary-review.md) · [PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/8) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48571572045)
 
 ### T-011 application probes and worker heartbeat
 
@@ -35,6 +37,30 @@ The owner delegated routine task acceptance and merges. Verified task gates and 
 5. Verify worker restart and keep Docker probe wiring compatible with the parallel T-010 work.
 
 T-011 local verification uses the T-009 migrator on disposable PostgreSQL. Its combined image gate follows T-010 so the web readiness check sees both application and queue schemas provisioned by the one-shot migrator.
+
+**Merged.** The previous T-007 database upgraded to the heartbeat schema with queue version 48. Both builds, local lint, 252 unit tests, 15 PostgreSQL tests and 30 Playwright cases passed. PR CI passed the Linux integration, browser, image and Compose gates. [Readiness decision](decisions/017-readiness-and-worker-heartbeat.md) · [PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/10) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48599158875)
+
+### T-007 distributed request limits
+
+**Merged.** Lint, typecheck, format, both builds, migration parity, 243 unit tests, 14 PostgreSQL tests and 29 Playwright cases passed. The browser test verified the creation limit, private `429` and `Retry-After`, and restoration of an existing guest while creation is limited. Linux PR and main CI passed. Trusted ingress is Q-01 live evidence. [Request limit policy](decisions/016-guest-request-limit-policy.md) · [PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/9) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48576866532)
+
+### T-008 admin identity and audit storage
+
+**Merged.** The combined branch passed lint, 260 unit tests, PostgreSQL 17 integration and the worker build locally. All three Linux jobs passed on the PR and on `main`, including Playwright and both image targets with clean and upgrade Compose smoke. The database cases cover credential isolation, expiry, revocation, exact issuer and subject, current role checks and audit rollback. The approved provider and live MFA remain pending Q-05. [Admin session decision](decisions/018-admin-session-and-allowlist.md) · [PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/11) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48636687224)
+
+The immediate T-011 baseline also upgraded on PostgreSQL 17.12. The migrator applied only `0005_admin_identity`, preserved the synthetic guest settings and legacy user, created the three admin tables without a seeded admin, and retained pg-boss schema 48.
+
+### T-013 OIDC browser flow and local reference isolation
+
+1. Define browser acceptance for callback, logout, state, replay, current role and independent credentials.
+2. Wire a maintained OIDC client with PKCE and nonce to the verified admin session service.
+3. Keep the fixture issuer and legacy build entry outside the deployed application.
+4. Verify that clean product routes, action registrations and artifacts exclude password login and Users.
+5. Run the separate legacy regression and product Playwright tests on PostgreSQL 17 and Linux.
+
+Next tasks are T-013, T-012 and T-101. T-012 live staging remains pending Q-01 and Q-05.
+
+**Verified locally.** The product web and worker built without runtime credentials. The separate local reference built with both password routes. The artifact scanner and its three regression cases passed. Vitest passed 266 unit tests. Integration passed 28 cases with one POSIX-only shutdown case for Linux. All 36 Playwright cases passed in 42.5 seconds on fresh, separate PostgreSQL 17 databases, including 320px and desktop sizes and both themes. The admin tests cover fake MFA, bad state, replay, logout, removed roles and guest and legacy credential isolation. Q-05 production IdP and MFA are still live-pending. [OIDC and legacy build decision](decisions/019-admin-oidc-and-local-reference.md)
 
 ## Phase 0 · T-005 shared HTTP boundary
 

@@ -5,6 +5,7 @@
 
 # ─── Build output ────────────────────────────────────────────
 /.next/
+/dev/legacy/.next/
 /out/
 /build
 /dist/

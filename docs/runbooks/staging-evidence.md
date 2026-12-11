@@ -59,3 +59,9 @@ T-002 passed all three atomic queue transaction cases in CI on PostgreSQL 17.12 
 The owner accepted T-002. The merge commit `46a9af0` passed the quality, end-to-end and Docker jobs on `main`. The local baseline readiness probe returned `200` with `checks.database: ok`. [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47375828259)
 
 On 2026-12-07, the local T-003 review verified five prerequisite entries and their references. Lint, RTL, type and format checks, 142 unit tests and a provider-free production build passed. Live evidence for Q-01 through Q-05 remains pending.
+
+On 2026-12-10, T-008 Linux CI verified the admin allowlist, revocation, session expiry, audit transaction rollback and image smoke. A separate local PostgreSQL 17.12 run applied only migration `0005_admin_identity` to the immediate T-011 baseline. The upgrade preserved both synthetic guest settings and the legacy user and retained pg-boss schema 48. [T-008 main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48636687224)
+
+On 2026-12-11, T-013 local verification used an isolated fake issuer and separate product and legacy PostgreSQL databases. The signed callback required the fixture MFA assurance claim and a current allowlist role. Browser tests verified bad state, replay, revoked roles, logout and denied guest and legacy credentials. The clean product artifact check and 36 browser cases passed. Live issuer enrollment, the exact staging callback, real MFA and revocation remain pending Q-05 and depend on access to the Q-01 staging environment. [OIDC and local reference decision](../decisions/019-admin-oidc-and-local-reference.md)
+
+T-003 GitHub Actions passed quality, end-to-end and Docker checks for commit `76674ba`, including the PostgreSQL 17 queue proof and Playwright suite. [T-003 CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/47889454100)

@@ -20,8 +20,11 @@ pnpm-debug.log*
 coverage
 playwright-report
 test-results
-e2e/.auth
-prisma/seed.ts
+e2e
+dev/legacy
+dev/fixtures
+tests
+src/__tests__
 *.local
 **/.env*
 **/*.pem

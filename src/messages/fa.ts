@@ -110,6 +110,8 @@ export const fa = {
   // ── Generic action errors ──────────────────────────────────
   'errors.unexpected': 'خطای غیرمنتظره‌ای رخ داد. لطفاً دوباره تلاش کنید.',
   'http.sessionRequired': 'برای ادامه، نشست مرورگر را دوباره راه‌اندازی کنید.',
+  'admin.page.title': 'مدیریت داده',
+  'admin.page.logout': 'خروج',
   'http.forbidden': 'برای این کار دسترسی لازم را ندارید.',
   'http.originForbidden': 'لطفاً این کار را از داخل جیب پلن انجام دهید.',
   'http.notFound': 'این مورد پیدا نشد.',
