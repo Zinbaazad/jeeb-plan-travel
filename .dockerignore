@@ -23,7 +23,8 @@ test-results
 e2e
 dev/legacy
 dev/fixtures
-tests/fixtures
+tests
+src/__tests__
 *.local
 **/.env*
 **/*.pem

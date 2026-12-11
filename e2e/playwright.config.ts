@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { locale } from '../src/lib/locale';
 import { fixtureOidcEnv, fixtureOidcIssuer } from './fixtures/oidc';
@@ -26,6 +27,7 @@ if (
 }
 const productBaseURL = productOrigin.origin;
 const legacyBaseURL = `http://localhost:${legacyPort}`;
+const projectRoot = path.resolve(__dirname, '..');
 const legacyDatabaseUrl = process.env.LEGACY_DATABASE_URL ?? '';
 const reuseExistingServer = !process.env.CI;
 const desktop = devices['Desktop Chrome'];
@@ -74,6 +76,7 @@ export default defineConfig({
   ],
   webServer: [
     {
+      cwd: projectRoot,
       command: 'node tests/fixtures/fake-oidc.mjs',
       url: `${fixtureOidcIssuer}/.well-known/openid-configuration`,
       env: {
@@ -86,6 +89,7 @@ export default defineConfig({
       reuseExistingServer,
     },
     {
+      cwd: projectRoot,
       command: `npm run dev -- --hostname 127.0.0.1 --port ${productPort}`,
       url: `${productBaseURL}/api/health/live`,
       env: { ...fixtureOidcEnv, APP_ENV: 'test', APP_ORIGIN: productBaseURL },
@@ -93,6 +97,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
+      cwd: projectRoot,
       command: `npm run ${process.env.CI ? 'legacy:start' : 'legacy:dev'} -- --port ${legacyPort}`,
       url: `${legacyBaseURL}/login`,
       env: { DATABASE_URL: legacyDatabaseUrl, APP_ENV: 'test', SKIP_AUTH: 'false' },
