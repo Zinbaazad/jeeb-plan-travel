@@ -17,6 +17,7 @@ describe('architecture import boundaries', () => {
     ['src/app/planner/planner-form.tsx', "void import('@/worker/index');"],
     ['src/components/client.tsx', 'void import(`@/runtime/env`);'],
     ['src/components/client.tsx', "import { fromError } from '@/lib/action-result';"],
+    ['src/components/client.tsx', "import { listPilotPlaces } from '@/lib/pilot-catalog';"],
     ['src/lib/format.ts', "export * from './env';"],
     ['src/app/api/health/route.ts', "import { prisma } from '@/lib/prisma';"],
     ['src/app/(site)/page.tsx', "import { createPrismaClient } from '../../runtime/database';"],

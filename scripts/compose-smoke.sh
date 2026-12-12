@@ -60,6 +60,7 @@ verify_ready() {
   curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 \
     "$origin/api/health/ready" | grep -F '"status":"healthy"'
   verify_legacy_absence
+  curl -fsS "$origin/api/pilot/places" | grep -Fx '{"places":[]}'
   html="$(curl -fsS "$origin/")"
   css_path="$(printf '%s' "$html" | grep -oE '/_next/static/[^" <]+[.]css' | sed -n '1p')"
   css="$(curl -fsS "$origin$css_path")"
@@ -84,6 +85,7 @@ verify_ready() {
   test "$(compose port web 3000)" = "127.0.0.1:$JEEB_WEB_PORT"
 
   test "$(sql -Atc 'SELECT version FROM pgboss.version')" = 48
+  test "$(sql -Atc "SELECT NOT (has_table_privilege('jeeb_local_web', 'public.saved_pilot_plans', 'UPDATE') OR has_table_privilege('jeeb_local_worker', 'public.saved_pilot_plans', 'SELECT,INSERT,UPDATE,DELETE'))")" = t
   test "$(sql -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name = '0001_init' AND finished_at IS NOT NULL")" = 1
   for role in jeeb_local_web jeeb_local_worker; do
     test "$(sql -Atc "SELECT NOT (has_schema_privilege('$role','public','CREATE') OR has_schema_privilege('$role','pgboss','CREATE') OR has_database_privilege('$role','app','CREATE,TEMPORARY'))")" = t
@@ -136,6 +138,7 @@ verify_restart() (
     --request POST --header "Origin: http://localhost:$JEEB_WEB_PORT" --cookie "$jar" \
     "$origin/api/session")" = 204
   test "$(sql -Atc 'SELECT id FROM public.guest_sessions')" = "$guest_id"
+  curl -fsS --cookie "$jar" "$origin/api/pilot/saved" | grep -Fx '{"plans":[]}'
 
   for attempt in {1..15}; do
     heartbeat="$(sql -Atc "SELECT count(*) = 1 AND min(last_seen_at) >= '$worker_after'::timestamptz FROM public.worker_heartbeat")"

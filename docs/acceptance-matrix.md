@@ -1,5 +1,17 @@
 # MVP acceptance evidence
 
+This matrix tracks the broader implementation plan. The owner approved a smaller first Tehran pilot with its own acceptance scope. Pilot checks carry only the evidence they directly demonstrate. [Tehran pilot decision](decisions/022-tehran-first-pilot.md)
+
+## Tehran pilot
+
+| Pilot check                                                                                          | Evidence target                                                        | Status         |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------- |
+| Browse reviewed Tehran places without signing in or starting a guest session                         | `pilot-api.spec.ts` public response and `pilot.spec.ts` empty state    | Fixture-only   |
+| Produce one valid adult-group visit within the submitted time and admission budget, or report no fit | `pilot-planner.test.ts` and Playwright preview and insufficient budget | Fixture-only   |
+| Save and remove the verified preview in the same browser                                             | `pilot-saved.test.ts` and Playwright save, reload and delete           | Passed locally |
+| Keep another browser from reading or deleting the saved visit                                        | `pilot-saved.test.ts` and Playwright private API checks                | Passed locally |
+| Apply the pilot to real, licensed and current place data                                             | Source and geography review under Q-02                                 | Live-pending   |
+
 Criteria follow [product-spec §17](specs/product-spec.md). Task IDs and test layers follow the [implementation plan](implementation-plan.md#product-acceptance). The [test strategy](implementation-plan.md#39-testing-strategy) defines each layer.
 
 Update each row as its evidence lands. `pending` means the full criterion still needs verification. `fixture-only` means the criterion passed with controlled inputs and a live gate still applies. `live-pending` means the criterion requires a release or activation gate with outstanding live evidence. Use `passed` after the applicable checks and live evidence are recorded. Record the test or manual check, its result and a CI or runbook link. Partial prerequisite evidence carries its own fixture label and leaves the full criterion pending.

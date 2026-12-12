@@ -40,13 +40,13 @@ function CalendarSkeleton() {
 function GregorianDayPicker({ formatters, ...props }: DayPickerProps) {
   return (
     <GregorianDayPickerBase
-      locale={locale.lang === 'fa' ? faIRGregorian : enUSGregorian}
+      locale={locale.id === 'fa' ? faIRGregorian : enUSGregorian}
       formatters={{
         // Persian weekday headers as single letters (ش ی د …), like the Jalali entry.
         formatWeekdayName: (date, options, dateLib) =>
           (dateLib ?? defaultDateLib).format(
             date,
-            locale.lang === 'fa' ? 'ccccc' : 'cccccc',
+            locale.id === 'fa' ? 'ccccc' : 'cccccc',
             options,
           ),
         ...formatters,
@@ -61,7 +61,7 @@ const JalaliDayPicker = dynamic<DayPickerProps>(
     import('react-day-picker/persian').then(({ DayPicker, faIR, enUS }) => {
       function Jalali({ locale: localeProp, ...props }: DayPickerProps) {
         const jalaliLocale =
-          (localeProp as DayPickerLocale | undefined) ?? (locale.lang === 'fa' ? faIR : enUS);
+          (localeProp as DayPickerLocale | undefined) ?? (locale.id === 'fa' ? faIR : enUS);
         return <DayPicker locale={jalaliLocale} {...props} />;
       }
       return Jalali;

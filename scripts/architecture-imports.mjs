@@ -11,7 +11,7 @@ const serverEntry =
 const sharedCode = /^(?:components|lib|messages|types)\//;
 const serviceCode = /^services(?:\/|$)/;
 const webLib =
-  /^lib\/(?:action-result|auth|env|prisma|admin-session|admin-oidc|guest-session|http|network-identity)(?:\/|$)/;
+  /^lib\/(?:action-result|auth|env|prisma|admin-session|admin-oidc|guest-session|http|network-identity|pilot-catalog|pilot-http)(?:\/|$)/;
 const runtimeCode = /^(?:runtime|worker)(?:\/|$)/;
 const database = /^(?:@prisma\/client|lib\/prisma|pg|pg-boss)(?:\/|$)/;
 const serverPackage = /^(?:next\/(?:headers|cache|server)|bcryptjs|pino|server-only)(?:\/|$)/;

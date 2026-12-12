@@ -197,6 +197,10 @@ Prove the stack and build a secure web/worker base.
 12. T-013 — Wire the OIDC browser flow and protect admin route groups
 13. T-012 — Gate Foundation on CI and Darkube staging smoke
 
+### Owner-approved first delivery
+
+The Tehran pilot is the active delivery scope as of 2026-12-11. It uses the accepted Foundation and the three acceptance actions in ADR 022. The following phases retain their original task IDs and remain the broader backlog. [Tehran pilot decision](decisions/022-tehran-first-pilot.md)
+
 ### Phase 1 — Discovery
 
 Publish a searchable, authorized and fresh Tehran catalog.

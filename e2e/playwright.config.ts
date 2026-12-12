@@ -49,8 +49,14 @@ export default defineConfig({
   projects: [
     {
       name: 'guest',
-      testMatch: /(?:guest-ownership|health|http-boundary)\.spec\.ts$/,
+      testMatch: /(?:guest-ownership|health|http-boundary|pilot-api|pilot)\.spec\.ts$/,
       use: { ...desktop, baseURL: productBaseURL },
+    },
+    {
+      name: 'request-limits',
+      testMatch: /request-limits\.spec\.ts$/,
+      use: { ...desktop, baseURL: productBaseURL },
+      dependencies: ['guest'],
     },
     {
       name: 'admin',

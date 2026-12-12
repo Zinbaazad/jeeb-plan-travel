@@ -124,6 +124,8 @@ jobs:
         run: npm run legacy:build
         env:
           APP_ENV: test
+      - name: Prepare the explicit Tehran pilot fixture
+        run: node tests/fixtures/pilot-catalog.mjs "$RUNNER_TEMP/tehran-pilot.json" >> "$GITHUB_ENV"
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { ServiceError } from '@/lib/errors';
 import { t } from '@/lib/t';
 
@@ -50,6 +50,31 @@ export async function findActiveGuestSession(
     RETURNING "id", "home_city_id" AS "homeCityId"
   `;
   return principal ?? null;
+}
+
+/** Call inside the mutation transaction so revocation and owner writes have one order. */
+export async function lockActiveGuestSession(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  ownerId: string,
+) {
+  const [session] = await tx.$queryRaw<
+    { lastSeenAt: Date; absoluteExpiresAt: Date; revokedAt: Date | null }[]
+  >`
+    SELECT "last_seen_at" AS "lastSeenAt",
+      "absolute_expires_at" AS "absoluteExpiresAt", "revoked_at" AS "revokedAt"
+    FROM "guest_sessions"
+    WHERE "id" = ${ownerId}::uuid
+    FOR UPDATE
+  `;
+  const now = Date.now();
+  if (
+    !session ||
+    session.revokedAt ||
+    session.absoluteExpiresAt.getTime() <= now ||
+    session.lastSeenAt.getTime() <= now - idleMs
+  ) {
+    throw new ServiceError(t('http.sessionRequired'), 'SESSION_REQUIRED');
+  }
 }
 
 export function requireGuestOwnership(principal: GuestPrincipal, ownerSessionId: string) {
