@@ -23,3 +23,4 @@ them. One file per decision, a paragraph or two each. Add a new one when you cha
 | [018](018-admin-session-and-allowlist.md)      | Admin session lifetime and role revision                         |
 | [019](019-admin-oidc-and-local-reference.md)   | OIDC browser flow and the local reference entry                  |
 | [020](020-foundation-compatibility-review.md)  | Foundation compatibility and restart checkpoint                  |
+| [022](022-tehran-first-pilot.md)               | Owner-approved Tehran first pilot                                |

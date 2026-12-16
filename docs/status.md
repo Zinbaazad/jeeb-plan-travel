@@ -1,10 +1,38 @@
 # Jeeb Plan implementation status
 
-Phase 0 is in progress. Accepted plan tasks **12 of 65**. The latest merge on `main` is T-013 at `6e49ae9`.
+Phase 1 local work has started. Accepted plan tasks **13 of 65**. The latest merge on `main` is T-012 at `4373943`.
+
+## Active delivery
+
+The owner approved a simplified Tehran pilot on 2026-12-11. The active branch is `task/tehran-pilot`. It reuses the Persian shell work and delivers public discovery, deterministic single-venue planning and saved visits. The separate T-101 worktree is retained for the broader catalog backlog. The 13 accepted Foundation tasks remain the baseline count. [Pilot decision](decisions/022-tehran-first-pilot.md)
+
+The three pilot routes and owner-scoped API passed the local gate. Lint, RTL lint, typecheck, formatting, 325 unit tests, 33 PostgreSQL 17 integration tests, the production builds and artifact inspection passed. Playwright passed 43 cases on the first run and the remaining three after fixing two test navigation and hydration races. The Linux gate covers the POSIX process check and image smoke. Q-02 remains open for reviewed live catalog data.
+
+The local preview at `http://127.0.0.1:3245/` uses a separate PostgreSQL database and one clearly labeled synthetic place. [Pilot acceptance evidence](acceptance-matrix.md#tehran-pilot)
+
+## Discovery backlog
+
+T-101 and T-108 share the accepted Foundation base and run independently. T-101 preserves the Tehran home key while introducing city availability, geographic metadata and source registration. T-108 establishes the public Persian RTL shell and design tokens. T-102 and T-103 follow T-101. T-109 follows T-108.
+
+### T-101 city and source registry
+
+1. Define the city, category availability, approved geometry, trip periphery, source and catalog version fields.
+2. Verify a clean migration and upgrade from Foundation with the existing Tehran guest foreign key intact.
+3. Keep discovery, trip and category decisions independent and expose the records through framework-free services.
+4. Put synthetic city and source data in explicit development fixtures and verify the deployed seed path remains empty.
+5. Check missing or unapproved geography, disabled destinations and dated categories, and source reference validation. Q-02 source and live evidence stay pending.
+
+### T-108 Persian public shell
+
+1. Apply the design scope's typography, colors, radii, spacing and focus values through CSS tokens.
+2. Keep the shared document shell and use the locale profile's fa-IR language tag and RTL direction.
+3. Drive the five desktop and mobile destinations from one active-route rule and the Persian dictionary.
+4. Verify skip-link focus, visible navigation, safe-area clearance and reduced motion.
+5. Run representative Persian layouts at 320px and desktop widths in light and dark. T-109 adds three-mode theme behavior.
 
 ## Active Foundation tasks
 
-T-012 is active. T-013 has passed the Linux PR gate and merged. The remaining Foundation CI gate verifies restart persistence and checks the phase-exit traceability. The product and legacy browser fixtures use separate PostgreSQL 17 databases.
+The Foundation Linux gate passed and all 13 Foundation tasks are merged. Live M0 signoff remains pending with the platform lead under Q-01 and the security lead under Q-05. [Foundation phase review](phase-reports/foundation.md)
 
 The owner delegated routine task acceptance and merges. Verified task gates and post-merge CI are the basis for advancing work. [Delegated acceptance decision](decisions/013-delegated-task-acceptance.md)
 
@@ -70,13 +98,13 @@ The immediate T-011 baseline also upgraded on PostgreSQL 17.12. The migrator app
 4. Verify the same job completes once in the worker image using the worker database role and PostgreSQL state.
 5. Record the full regression and map the 36 acceptance criteria to verified or pending evidence. Keep Q-01 and Q-05 live staging proof open.
 
-The separate fixture exercised the bundled worker and durable job on PostgreSQL 17.12. The phase review found that readiness had checked only two migrations, so its current release list now requires all five and still accepts later additive migrations. Ten focused readiness tests passed. The full Linux Compose restart gate is pending.
+The separate fixture exercised the bundled worker and durable job on PostgreSQL 17.12. The phase review found that readiness had checked only two migrations, so its current release list now requires all five and still accepts later additive migrations. Ten focused readiness tests passed.
 
 Local lint, RTL, type and format checks passed. Coverage passed 267 unit tests. PostgreSQL integration passed 28 cases in 42.08 seconds on the serial retry, with one POSIX-only case for Linux. The retry kept the test timeouts and cases unchanged after concurrent fixture provisioning timed out on Windows.
 
-The clean product web, worker, migrator and separate local reference builds passed. The product artifact check passed and all 36 Playwright cases passed in 1.3 minutes against the built apps and fresh PostgreSQL 17 databases. Linux CI is the remaining local task acceptance gate.
+**Merged.** The clean product web, worker, migrator and separate local reference builds passed. The product artifact check passed and all 36 Playwright cases passed in 1.3 minutes against the built apps and fresh PostgreSQL 17 databases. The Linux Docker job verified clean, upgrade and failed migration stacks, restarted both processes and preserved the guest session, worker heartbeat and same fixture job. The job completed with one claim. All three checks also passed on `main`. [T-012 PR](https://github.com/Zinbaazad/jeeb-plan-travel/pull/13) · [Main CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/48772729039)
 
-After T-012, the next three tasks are T-101, T-102 and T-103. Q-01 and Q-05 remain live launch blockers. [Acceptance matrix](acceptance-matrix.md)
+Phase 1 starts with T-101 and T-108 in parallel, then T-102 and T-103 after T-101 passes. Q-01 and Q-05 remain live launch blockers. [Acceptance matrix](acceptance-matrix.md)
 
 ## Phase 0 · T-005 shared HTTP boundary
 

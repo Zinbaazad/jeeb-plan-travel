@@ -17,6 +17,21 @@ npm.cmd run dev -- --hostname 127.0.0.1
 
 [صفحهٔ آغاز](http://localhost:3000) عمومی است. [آمادگی برنامه](http://localhost:3000/api/health/ready) اتصال PostgreSQL و نسخهٔ جدول‌های برنامه و صف را بررسی می‌کند. مسیر `/admin` از جریان OIDC استفاده می‌کند و پیکربندی ارائه‌دهندهٔ واقعی در انتظار Q-05 است.
 
+### پایلوت تهران
+
+پایلوت سه مسیر دارد. مکان‌های بررسی‌شده را در خانه ببینید، برای یک بازدید حضوری برنامه بسازید و برنامه را در همین مرورگر ذخیره کنید. بودجه برای هزینهٔ ورودی گروه است. زمان فرم، بازهٔ حضور در محل به وقت تهران است.
+
+برای نمونهٔ محلی، پس از مهاجرت دیتابیس توسعه در PowerShell اجرا کنید.
+
+```powershell
+$fixturePath = Join-Path ([System.IO.Path]::GetTempPath()) "jeeb-pilot-$([Guid]::NewGuid()).json"
+node tests/fixtures/pilot-catalog.mjs $fixturePath
+$env:PILOT_CATALOG_PATH = $fixturePath
+npm.cmd run dev -- --hostname 127.0.0.1
+```
+
+سطر `PILOT_FIXTURE_DATE` تاریخ بازدید نمونه را نشان می‌دهد. برای آزمون کامل مرورگر، همین مقدار را در متغیر محیطی `PILOT_FIXTURE_DATE` بگذارید. فایل نمونه مخصوص محیط توسعه و تست است. برای انتشار، وب فایل بررسی‌شدهٔ کاتالوگ را از مسیر مطلق `PILOT_CATALOG_PATH` می‌خواند. بدون پیکربندی کاتالوگ، صفحهٔ کشف حالت خالی نشان می‌دهد. تأیید داده و مجوز منبع در Q-02 ثبت می‌شود. [دامنهٔ پایلوت](docs/decisions/022-tehran-first-pilot.md)
+
 ### اجرای ابزار مرجع مدیریت کاربران
 
 ابزار محلی `dev/legacy` را با دیتابیس توسعهٔ جداگانه اجرا کنید. در نشست PowerShell این ابزار، `DATABASE_URL` و `MIGRATION_DATABASE_URL` را روی همان دیتابیس و `APP_ENV` را روی `development` تنظیم کنید. برای ساخت حساب محلی، `SEED_ADMIN_PASSWORD` را در محیط همان فرایند قرار دهید.

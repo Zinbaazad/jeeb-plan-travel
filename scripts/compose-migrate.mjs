@@ -38,6 +38,7 @@ try {
     REVOKE INSERT, UPDATE, DELETE ON public._prisma_migrations FROM jeeb_local_web;
     REVOKE INSERT, UPDATE, DELETE ON public.admin_users FROM jeeb_local_web;
     REVOKE UPDATE, DELETE ON public.admin_audit_log FROM jeeb_local_web;
+    REVOKE UPDATE ON public.saved_pilot_plans FROM jeeb_local_web;
     GRANT SELECT ON pgboss.version TO jeeb_local_web;
     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO jeeb_local_worker;
 

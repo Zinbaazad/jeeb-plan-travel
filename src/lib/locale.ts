@@ -41,7 +41,7 @@ export interface LocaleProfile {
 export const LOCALES: Record<LocaleId, LocaleProfile> = {
   fa: {
     id: 'fa',
-    lang: 'fa',
+    lang: 'fa-IR',
     dir: 'rtl',
     tag: 'fa-IR',
     calendar: 'persian',

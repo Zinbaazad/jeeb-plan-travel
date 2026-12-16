@@ -78,6 +78,7 @@ const issuerUrl = z
   });
 
 const webSchema = runtimeSchema.extend({
+  PILOT_CATALOG_PATH: z.string().refine(isAbsolute).optional(),
   ADMIN_OIDC_ISSUER: issuerUrl.optional(),
   ADMIN_OIDC_CLIENT_ID: z.string().trim().min(1).max(255).optional(),
   ADMIN_OIDC_CLIENT_SECRET: z.string().min(1).max(1024).optional(),
@@ -209,6 +210,7 @@ export function loadWebEnv(input: EnvironmentInput = process.env) {
     appOrigin,
     rateLimitSecret: source.RATE_LIMIT_SECRET ?? 'loopback-unverified-quota-v1',
     trustedIngressToken: source.TRUSTED_INGRESS_TOKEN,
+    pilotCatalogPath: source.PILOT_CATALOG_PATH,
     adminOidc: readAdminOidc(source, appOrigin, database.appEnv),
     port: source.PORT,
     hostname: source.HOSTNAME,

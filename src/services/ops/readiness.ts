@@ -10,6 +10,7 @@ const REQUIRED_APP_MIGRATIONS = [
   '0003_worker_heartbeat',
   '0004_request_limits',
   '0005_admin_identity',
+  '0006_saved_pilot_plans',
 ];
 const QUEUE_SCHEMA_VERSION = 48; // pg-boss 12.40.1, recorded in ADR 010
 const CONNECTION_TIMEOUT_MS = 750;

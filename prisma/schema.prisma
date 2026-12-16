@@ -65,6 +65,7 @@ model GuestSession {
   revokedAt         DateTime?        @map("revoked_at") @db.Timestamptz(3)
   homeCity          City             @relation(fields: [homeCityId], references: [id], onDelete: Restrict)
   settings          SessionSettings?
+  savedPilotPlans   SavedPilotPlan[]
 
   @@index([homeCityId])
   @@index([lastSeenAt])
@@ -82,6 +83,26 @@ model SessionSettings {
   session                GuestSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@map("session_settings")
+}
+
+model SavedPilotPlan {
+  id             String       @id @default(uuid()) @db.Uuid
+  ownerSessionId String       @map("owner_session_id") @db.Uuid
+  planTokenHash  String       @map("plan_token_hash") @db.VarChar(64)
+  placeId        String       @map("place_id")
+  title          String
+  sourceUrl      String       @map("source_url")
+  startsAt       DateTime     @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime     @map("ends_at") @db.Timestamptz(3)
+  adultCount     Int          @map("adult_count")
+  totalIrr       BigInt       @map("total_irr")
+  verifiedAt     DateTime     @map("verified_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner          GuestSession @relation(fields: [ownerSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerSessionId, planTokenHash])
+  @@index([ownerSessionId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("saved_pilot_plans")
 }
 
 model RequestLimit {
