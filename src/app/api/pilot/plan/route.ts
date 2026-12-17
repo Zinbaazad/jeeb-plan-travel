@@ -1,13 +1,13 @@
-import { requireGuestSession } from '@/lib/guest-session';
 import { withHttpBoundary } from '@/lib/http';
+import { requirePilotSession } from '@/lib/pilot-account';
 import { findPilotPlan } from '@/lib/pilot-catalog';
 import { enforcePilotRateLimit, previewToken, readPilotJson } from '@/lib/pilot-http';
 import { pilotInputSchema } from '@/lib/validations/pilot';
 
 export const POST = withHttpBoundary('private', async (request) => {
-  const guest = await requireGuestSession();
+  const owner = await requirePilotSession();
   const input = pilotInputSchema.parse(await readPilotJson(request));
-  await enforcePilotRateLimit(guest.id);
+  await enforcePilotRateLimit(owner.id);
   const plan = await findPilotPlan(input);
-  return Response.json({ plan, token: plan ? previewToken(guest.id, plan) : null });
+  return Response.json({ plan, token: plan ? previewToken(owner.id, plan) : null });
 });

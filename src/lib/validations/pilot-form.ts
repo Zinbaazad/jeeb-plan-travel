@@ -1,25 +1,7 @@
-import { format as formatGregorian } from 'date-fns';
-import { format as formatJalali, parse as parseJalali } from 'date-fns-jalali';
 import { z } from 'zod';
 import { normalizeDigits } from '@/lib/persian';
 import { t } from '@/lib/t';
 import { MAX_PILOT_ADULTS, type PilotInput } from '@/lib/validations/pilot';
-
-function dateValue(value: string) {
-  const normalized = normalizeDigits(value.trim());
-  if (!/^\d{4}\/\d{2}\/\d{2}$/.test(normalized)) return null;
-  const parsed = parseJalali(normalized, 'yyyy/MM/dd', new Date(2000, 0, 1));
-  if (Number.isNaN(parsed.getTime()) || formatJalali(parsed, 'yyyy/MM/dd') !== normalized)
-    return null;
-  return formatGregorian(parsed, 'yyyy-MM-dd');
-}
-
-const date = z.string().transform((value, ctx) => {
-  const parsed = dateValue(value);
-  if (parsed) return parsed;
-  ctx.addIssue({ code: 'custom', message: t('pilot.dateInvalid') });
-  return z.NEVER;
-});
 
 const adults = z.string().transform((value, ctx) => {
   const normalized = normalizeDigits(value.trim());
@@ -44,25 +26,31 @@ const budget = z.string().transform((value, ctx) => {
   return z.NEVER;
 });
 
-const time = z
-  .string()
-  .transform((value) => normalizeDigits(value.trim()))
-  .pipe(z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, t('pilot.timeInvalid')));
+const periodSchema = z.enum(['', 'morning', 'afternoon', 'night']);
+export type PilotPeriod = z.infer<typeof periodSchema>;
+
+const windows: Record<PilotPeriod, Pick<PilotInput, 'start_time' | 'end_time'>> = {
+  '': { start_time: '00:00', end_time: '23:59' },
+  morning: { start_time: '06:00', end_time: '12:00' },
+  afternoon: { start_time: '12:00', end_time: '18:00' },
+  night: { start_time: '18:00', end_time: '23:59' },
+};
 
 export const pilotFormSchema = z
   .object({
-    date,
-    start_time: time,
-    end_time: time,
+    date: z.iso.date(t('pilot.dateInvalid')),
+    period: periodSchema.default(''),
     adult_count: adults,
     budget_toman: budget,
     place_id: z.string(),
   })
-  .superRefine((input, ctx) => {
-    if (input.end_time <= input.start_time) {
-      ctx.addIssue({ code: 'custom', path: ['end_time'], message: t('pilot.windowInvalid') });
-    }
-  })
-  .transform(({ place_id, ...input }): PilotInput => (place_id ? { ...input, place_id } : input));
+  .transform(({ place_id, period, ...draft }) => {
+    const input: PilotInput = {
+      ...draft,
+      ...windows[period],
+      ...(place_id && { place_id }),
+    };
+    return { input, period };
+  });
 
 export type PilotDraft = z.input<typeof pilotFormSchema>;

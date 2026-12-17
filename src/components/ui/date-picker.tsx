@@ -27,12 +27,18 @@ type PickerBaseProps = {
   calendarProps?: Omit<CalendarProps, 'mode' | 'selected' | 'onSelect' | 'calendar'>;
 };
 
+type FieldAttributes = Pick<
+  React.ComponentProps<'button'>,
+  'id' | 'aria-describedby' | 'aria-invalid'
+>;
+
 function TriggerButton({
   hasValue,
   disabled,
   className,
   children,
-}: {
+  ...fieldAttributes
+}: FieldAttributes & {
   hasValue: boolean;
   disabled?: boolean;
   className?: string;
@@ -41,6 +47,7 @@ function TriggerButton({
   return (
     <PopoverTrigger asChild>
       <Button
+        {...fieldAttributes}
         type="button"
         variant="outline"
         disabled={disabled}
@@ -57,10 +64,12 @@ function TriggerButton({
   );
 }
 
-export type DatePickerProps = PickerBaseProps & {
-  value?: Date;
-  onChange?: (date: Date | undefined) => void;
-};
+export type DatePickerProps = PickerBaseProps &
+  FieldAttributes & {
+    value?: Date;
+    formatLabel?: (date: Date) => string;
+    onChange?: (date: Date | undefined) => void;
+  };
 
 function DatePicker({
   value,
@@ -70,17 +79,31 @@ function DatePicker({
   disabled,
   className,
   calendarProps,
+  formatLabel,
+  ...fieldAttributes
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <TriggerButton hasValue={!!value} disabled={disabled} className={className}>
-        {value ? formatDate(value, { calendar }) : (placeholder ?? t('ui.datePicker.placeholder'))}
+      <TriggerButton
+        {...fieldAttributes}
+        hasValue={!!value}
+        disabled={disabled}
+        className={className}
+      >
+        {value
+          ? (formatLabel?.(value) ?? formatDate(value, { calendar }))
+          : (placeholder ?? t('ui.datePicker.placeholder'))}
       </TriggerButton>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent
+        className="w-auto max-w-[calc(100vw-16px)] p-0"
+        align="start"
+        dir={locale.dir}
+      >
         <Calendar
           mode="single"
+          autoFocus
           calendar={calendar}
           selected={value}
           onSelect={(date) => {

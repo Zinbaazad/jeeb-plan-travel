@@ -1,7 +1,7 @@
 import type { loadWebEnv } from '@/runtime/env';
 
 export function productCookiePolicy(
-  kind: 'guest' | 'admin',
+  kind: 'guest' | 'member' | 'admin',
   config: Pick<ReturnType<typeof loadWebEnv>, 'appEnv' | 'appOrigin'>,
 ) {
   const origin = new URL(config.appOrigin);

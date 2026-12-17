@@ -8,6 +8,7 @@ import { t, type MessageKey } from '@/lib/t';
 
 const errors = {
   SESSION_REQUIRED: [401, 'http.sessionRequired'],
+  INVALID_CREDENTIALS: [401, 'http.invalidCredentials'],
   FORBIDDEN: [403, 'http.forbidden'],
   ORIGIN_FORBIDDEN: [403, 'http.originForbidden'],
   NOT_FOUND: [404, 'http.notFound'],

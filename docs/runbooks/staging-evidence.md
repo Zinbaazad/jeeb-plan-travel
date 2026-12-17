@@ -39,6 +39,10 @@ Keep fixture seeds in development and tests. Q-01 local evidence comes from the 
 - For Q-02 and Q-03, capture documented rights, quotas, coverage and a minimal authorized response from the zone. Verify catalog facts and route mode and return-leg coverage against the approved checks.
 - For Q-04 and Q-05, capture the authorized model's JSON result, latency, limits and failure behavior, and the admin issuer discovery, exact callback, MFA and revocation evidence. Use synthetic inputs and redacted results. Provision live credentials through the approved secret mechanism. [Kickoff decision](../decisions/009-phase-0-kickoff.md)
 
+## Pilot public accounts
+
+Before promoting the web image that requires `0007_pilot_accounts`, apply the migration with the one-shot migrator. On the staging web role, grant `SELECT, INSERT` on `pilot_accounts` and `pilot_member_sessions`, `UPDATE (last_seen_at, revoked_at)` on `pilot_member_sessions`, and `UPDATE (owner_session_id, owner_account_id)` on `saved_pilot_plans`. Verify that the worker role has no access to the two account tables. Check scoped account reads, registration, login and logout over staging HTTPS with synthetic credentials. Record the secure member cookie attributes, cross-browser save access and private response headers under Q-01. Confirm member data retention and restore/deletion handling before launch under Q-06. [Public account decision](../decisions/023-pilot-planning-and-accounts.md)
+
 ## Evidence log
 
 | Date       | Gate or task    | Environment | Evidence                                                                                               |

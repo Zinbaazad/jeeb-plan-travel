@@ -86,6 +86,9 @@ verify_ready() {
 
   test "$(sql -Atc 'SELECT version FROM pgboss.version')" = 48
   test "$(sql -Atc "SELECT NOT (has_table_privilege('jeeb_local_web', 'public.saved_pilot_plans', 'UPDATE') OR has_table_privilege('jeeb_local_worker', 'public.saved_pilot_plans', 'SELECT,INSERT,UPDATE,DELETE'))")" = t
+  test "$(sql -Atc "SELECT has_column_privilege('jeeb_local_web', 'public.saved_pilot_plans', 'owner_session_id', 'UPDATE') AND has_column_privilege('jeeb_local_web', 'public.saved_pilot_plans', 'owner_account_id', 'UPDATE') AND NOT has_column_privilege('jeeb_local_web', 'public.saved_pilot_plans', 'title', 'UPDATE')")" = t
+  test "$(sql -Atc "SELECT NOT (has_table_privilege('jeeb_local_web', 'public.pilot_accounts', 'UPDATE,DELETE') OR has_table_privilege('jeeb_local_worker', 'public.pilot_accounts', 'SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('jeeb_local_worker', 'public.pilot_member_sessions', 'SELECT,INSERT,UPDATE,DELETE'))")" = t
+  test "$(sql -Atc "SELECT has_column_privilege('jeeb_local_web', 'public.pilot_member_sessions', 'revoked_at', 'UPDATE') AND has_column_privilege('jeeb_local_web', 'public.pilot_member_sessions', 'last_seen_at', 'UPDATE') AND NOT has_column_privilege('jeeb_local_web', 'public.pilot_member_sessions', 'token_hash', 'UPDATE')")" = t
   test "$(sql -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name = '0001_init' AND finished_at IS NOT NULL")" = 1
   for role in jeeb_local_web jeeb_local_worker; do
     test "$(sql -Atc "SELECT NOT (has_schema_privilege('$role','public','CREATE') OR has_schema_privilege('$role','pgboss','CREATE') OR has_database_privilege('$role','app','CREATE,TEMPORARY'))")" = t

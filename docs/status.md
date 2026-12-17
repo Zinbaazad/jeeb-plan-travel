@@ -1,12 +1,12 @@
 # Jeeb Plan implementation status
 
-Phase 1 local work has started. Accepted plan tasks **13 of 65**. The latest merge on `main` is T-012 at `4373943`.
+The first Tehran pilot is on `main` at `cb5a21a`. The broader implementation plan has **13 of 65** accepted Foundation tasks.
 
 ## Active delivery
 
-The owner approved a simplified Tehran pilot on 2026-12-11. The active branch is `task/tehran-pilot`. It reuses the Persian shell work and delivers public discovery, deterministic single-venue planning and saved visits. The separate T-101 worktree is retained for the broader catalog backlog. The 13 accepted Foundation tasks remain the baseline count. [Pilot decision](decisions/022-tehran-first-pilot.md)
+The current delivery adds a Jalali date picker, optional time of day, a separate result screen, and public accounts to the first Tehran pilot. The branch is `task/pilot-planner-ux`. Registration preserves the active browser's saved visits. Repeat sign-in restores account-owned visits from PostgreSQL. [Pilot decision](decisions/022-tehran-first-pilot.md) · [Planning and accounts](decisions/023-pilot-planning-and-accounts.md)
 
-The three pilot routes and owner-scoped API passed the local gate. Lint, RTL lint, typecheck, formatting, 325 unit tests, 33 PostgreSQL 17 integration tests, the production builds and artifact inspection passed. Playwright passed 43 cases on the first run and the remaining three after fixing two test navigation and hydration races. The Linux gate covers the POSIX process check and image smoke. Q-02 remains open for reviewed live catalog data.
+Local lint, RTL lint, typecheck, formatting, web and worker builds, and release artifact inspection passed for the update. The focused PostgreSQL 17.12 suite passed all 12 ownership, migration and account tests. The browser and Linux regression gates track the new routes and the updated login flows. Q-01 (staging), Q-02 (reviewed catalog), Q-05 (live admin OIDC), and Q-06 (account retention and deletion) remain open. [Previous pilot CI](https://github.com/Zinbaazad/jeeb-plan-travel/actions/runs/49881699804) · [Live evidence](runbooks/staging-evidence.md)
 
 The local preview at `http://127.0.0.1:3245/` uses a separate PostgreSQL database and one clearly labeled synthetic place. [Pilot acceptance evidence](acceptance-matrix.md#tehran-pilot)
 

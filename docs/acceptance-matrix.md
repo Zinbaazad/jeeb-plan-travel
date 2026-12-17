@@ -9,7 +9,10 @@ This matrix tracks the broader implementation plan. The owner approved a smaller
 | Browse reviewed Tehran places without signing in or starting a guest session                         | `pilot-api.spec.ts` public response and `pilot.spec.ts` empty state    | Fixture-only   |
 | Produce one valid adult-group visit within the submitted time and admission budget, or report no fit | `pilot-planner.test.ts` and Playwright preview and insufficient budget | Fixture-only   |
 | Save and remove the verified preview in the same browser                                             | `pilot-saved.test.ts` and Playwright save, reload and delete           | Passed locally |
-| Keep another browser from reading or deleting the saved visit                                        | `pilot-saved.test.ts` and Playwright private API checks                | Passed locally |
+| Keep other owners from reading or deleting a saved visit                                             | `pilot-saved.test.ts` and Playwright private API checks                | Passed locally |
+| Pick a Jalali day and optionally choose a time of day                                                | `pilot-form.test.ts` and 320px and desktop browser tests               | Local checks   |
+| Open a separate result, handle no match, and restore the form on edit                                | `pilot-review.test.ts` and `pilot.spec.ts`                             | Local checks   |
+| Register and sign in to the same saved visits across browsers                                        | `pilot-saved.test.ts` and `pilot-account.spec.ts`                      | Local checks   |
 | Apply the pilot to real, licensed and current place data                                             | Source and geography review under Q-02                                 | Live-pending   |
 
 Criteria follow [product-spec §17](specs/product-spec.md). Task IDs and test layers follow the [implementation plan](implementation-plan.md#product-acceptance). The [test strategy](implementation-plan.md#39-testing-strategy) defines each layer.

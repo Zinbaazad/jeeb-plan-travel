@@ -2,10 +2,10 @@ import { createHmac } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 
 export type RateLimitSubject =
-  { kind: 'network' | 'session'; value: string } | { kind: 'unverified' };
+  { kind: 'network' | 'session' | 'account'; value: string } | { kind: 'unverified' };
 
 export type RateLimitPolicy = {
-  purpose: 'guest-create' | 'admin-auth' | 'planner-submit';
+  purpose: 'guest-create' | 'admin-auth' | 'planner-submit' | 'member-register' | 'member-login';
   limit: number;
   windowSeconds: number;
 };

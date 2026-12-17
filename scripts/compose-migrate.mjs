@@ -39,6 +39,10 @@ try {
     REVOKE INSERT, UPDATE, DELETE ON public.admin_users FROM jeeb_local_web;
     REVOKE UPDATE, DELETE ON public.admin_audit_log FROM jeeb_local_web;
     REVOKE UPDATE ON public.saved_pilot_plans FROM jeeb_local_web;
+    GRANT UPDATE (owner_session_id, owner_account_id) ON public.saved_pilot_plans TO jeeb_local_web;
+    REVOKE UPDATE, DELETE ON public.pilot_accounts FROM jeeb_local_web;
+    REVOKE UPDATE, DELETE ON public.pilot_member_sessions FROM jeeb_local_web;
+    GRANT UPDATE (last_seen_at, revoked_at) ON public.pilot_member_sessions TO jeeb_local_web;
     GRANT SELECT ON pgboss.version TO jeeb_local_web;
     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO jeeb_local_worker;
 
