@@ -123,8 +123,13 @@ function PlannerForm({ initialPlace, draft }: { initialPlace: string; draft: Pil
 
   return (
     <Card>
-      <CardContent>
-        <form className="space-y-5" noValidate onSubmit={submit} onChange={() => setFailure('')}>
+      <CardContent className="p-4 sm:p-6">
+        <form
+          className="space-y-4 sm:space-y-5"
+          noValidate
+          onSubmit={submit}
+          onChange={() => setFailure('')}
+        >
           <FormField id="pilot-date" label={t('pilot.date')} required error={errors.date}>
             <DatePicker
               className="min-h-11 w-full"

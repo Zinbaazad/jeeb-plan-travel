@@ -97,7 +97,7 @@ function DatePicker({
           : (placeholder ?? t('ui.datePicker.placeholder'))}
       </TriggerButton>
       <PopoverContent
-        className="w-auto max-w-[calc(100vw-16px)] p-0"
+        className="w-auto max-w-(--radix-popover-content-available-width) overflow-hidden p-0"
         align="start"
         dir={locale.dir}
       >

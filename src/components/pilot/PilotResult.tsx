@@ -90,7 +90,7 @@ function ReviewContent() {
 
   return (
     <Card>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 p-4 sm:p-6">
         <p role="status">{t(review ? 'pilot.noFit' : 'pilot.resultMissing')}</p>
         <Button asChild className="min-h-11">
           <Link href={review ? '/planner?edit=1' : '/planner'}>
