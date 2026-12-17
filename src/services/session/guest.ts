@@ -4,8 +4,8 @@ import { ServiceError } from '@/lib/errors';
 import { t } from '@/lib/t';
 
 const dayMs = 24 * 60 * 60 * 1000;
-const idleMs = 30 * dayMs;
-const lifetimeMs = 90 * dayMs;
+export const SESSION_IDLE_MS = 30 * dayMs;
+export const SESSION_LIFETIME_MS = 90 * dayMs;
 const credentialPattern = /^[A-Za-z0-9_-]{43}$/;
 
 type GuestDatabase = Pick<PrismaClient, 'guestSession' | '$queryRaw'>;
@@ -23,7 +23,7 @@ export async function createGuestSession(db: GuestDatabase, now = new Date()) {
       homeCityId: 'tehran',
       createdAt: now,
       lastSeenAt: now,
-      absoluteExpiresAt: new Date(now.getTime() + lifetimeMs),
+      absoluteExpiresAt: new Date(now.getTime() + SESSION_LIFETIME_MS),
       settings: { create: {} },
     },
     select: { id: true, homeCityId: true, absoluteExpiresAt: true },
@@ -39,7 +39,7 @@ export async function findActiveGuestSession(
   if (!credential || !credentialPattern.test(credential)) return null;
 
   // Read and touch atomically. An older request finishing later cannot shorten the idle window.
-  const idleCutoff = new Date(now.getTime() - idleMs);
+  const idleCutoff = new Date(now.getTime() - SESSION_IDLE_MS);
   const [principal] = await db.$queryRaw<GuestPrincipal[]>`
     UPDATE "guest_sessions"
     SET "last_seen_at" = GREATEST("last_seen_at", ${now}::timestamptz)
@@ -71,7 +71,7 @@ export async function lockActiveGuestSession(
     !session ||
     session.revokedAt ||
     session.absoluteExpiresAt.getTime() <= now ||
-    session.lastSeenAt.getTime() <= now - idleMs
+    session.lastSeenAt.getTime() <= now - SESSION_IDLE_MS
   ) {
     throw new ServiceError(t('http.sessionRequired'), 'SESSION_REQUIRED');
   }

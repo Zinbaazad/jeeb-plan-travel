@@ -49,7 +49,8 @@ export default defineConfig({
   projects: [
     {
       name: 'guest',
-      testMatch: /(?:guest-ownership|health|http-boundary|pilot-api|pilot)\.spec\.ts$/,
+      testMatch:
+        /(?:guest-ownership|health|http-boundary|pilot-api|pilot-account|pilot)\.spec\.ts$/,
       use: { ...desktop, baseURL: productBaseURL },
     },
     {

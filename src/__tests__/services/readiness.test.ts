@@ -8,6 +8,7 @@ const required = [
   '0004_request_limits',
   '0005_admin_identity',
   '0006_saved_pilot_plans',
+  '0007_pilot_accounts',
 ];
 
 describe('readiness schema compatibility', () => {
@@ -16,7 +17,7 @@ describe('readiness schema compatibility', () => {
   });
 
   it('accepts later additive app migrations regardless of ordering', () => {
-    expect(isReadySchema(['0007_additive', ...required.toReversed()], 48)).toBe(true);
+    expect(isReadySchema(['0008_additive', ...required.toReversed()], 48)).toBe(true);
   });
 
   it.each(required)('rejects a deployment missing %s', (missing) => {

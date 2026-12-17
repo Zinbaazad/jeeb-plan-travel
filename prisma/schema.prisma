@@ -86,23 +86,53 @@ model SessionSettings {
 }
 
 model SavedPilotPlan {
-  id             String       @id @default(uuid()) @db.Uuid
-  ownerSessionId String       @map("owner_session_id") @db.Uuid
-  planTokenHash  String       @map("plan_token_hash") @db.VarChar(64)
-  placeId        String       @map("place_id")
+  id             String        @id @default(uuid()) @db.Uuid
+  ownerSessionId String?       @map("owner_session_id") @db.Uuid
+  ownerAccountId String?       @map("owner_account_id") @db.Uuid
+  planTokenHash  String        @map("plan_token_hash") @db.VarChar(64)
+  placeId        String        @map("place_id")
   title          String
-  sourceUrl      String       @map("source_url")
-  startsAt       DateTime     @map("starts_at") @db.Timestamptz(3)
-  endsAt         DateTime     @map("ends_at") @db.Timestamptz(3)
-  adultCount     Int          @map("adult_count")
-  totalIrr       BigInt       @map("total_irr")
-  verifiedAt     DateTime     @map("verified_at") @db.Timestamptz(3)
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  owner          GuestSession @relation(fields: [ownerSessionId], references: [id], onDelete: Cascade)
+  sourceUrl      String        @map("source_url")
+  startsAt       DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime      @map("ends_at") @db.Timestamptz(3)
+  adultCount     Int           @map("adult_count")
+  totalIrr       BigInt        @map("total_irr")
+  verifiedAt     DateTime      @map("verified_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner          GuestSession? @relation(fields: [ownerSessionId], references: [id], onDelete: Cascade)
+  account        PilotAccount? @relation(fields: [ownerAccountId], references: [id], onDelete: Cascade)
 
   @@unique([ownerSessionId, planTokenHash])
+  @@unique([ownerAccountId, planTokenHash])
   @@index([ownerSessionId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([ownerAccountId, createdAt(sort: Desc), id(sort: Desc)])
   @@map("saved_pilot_plans")
+}
+
+model PilotAccount {
+  id           String               @id @default(uuid()) @db.Uuid
+  username     String               @unique @db.VarChar(32)
+  passwordHash String               @map("password_hash") @db.VarChar(100)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions     PilotMemberSession[]
+  savedPlans   SavedPilotPlan[]
+
+  @@map("pilot_accounts")
+}
+
+model PilotMemberSession {
+  id                String       @id @default(uuid()) @db.Uuid
+  accountId         String       @map("account_id") @db.Uuid
+  tokenHash         String       @unique @map("token_hash") @db.VarChar(64)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt        DateTime     @map("last_seen_at") @db.Timestamptz(3)
+  absoluteExpiresAt DateTime     @map("absolute_expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  account           PilotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([absoluteExpiresAt])
+  @@map("pilot_member_sessions")
 }
 
 model RequestLimit {
